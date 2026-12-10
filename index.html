@@ -116,6 +116,11 @@ header.topbar h1{margin:0;font-size:20px}
 .swatch{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px var(--border);padding:0}
 .swatch:hover{transform:scale(1.1)}
 input.colorpick{width:44px;height:34px;padding:2px;border-radius:8px;cursor:pointer}
+.user-table th[data-sort]{cursor:pointer;user-select:none}
+.user-table th[data-sort]:hover{color:var(--red)}
+.user-table th .arr{display:inline-block;width:12px;margin-left:4px;color:var(--red);font-size:10px}
+.online-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#22c55e;margin-left:9px;vertical-align:1px;animation:onlinePulse 1.3s ease-in-out infinite}
+@keyframes onlinePulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(34,197,94,.65)}50%{opacity:.35;box-shadow:0 0 0 6px rgba(34,197,94,0)}}
 .permchips{display:flex;flex-wrap:wrap;gap:5px;white-space:normal;min-width:220px}
 .permchip{background:var(--sky-soft);color:var(--sky);border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:600}
 .permrow{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin:8px 0;background:#fff}
@@ -244,13 +249,13 @@ input.colorpick{width:44px;height:34px;padding:2px;border-radius:8px;cursor:poin
           <button id="newUser" class="btn primary">+ Nuovo utente</button>
         </div>
         <div class="notice" style="margin:14px 0">Le password non sono più salvate in chiaro (sono cifrate con SHA-256). Attenzione però: questa è un'app statica senza server — chiunque conosca l'indirizzo del progetto Firebase può comunque leggere/scrivere il database direttamente, non solo tramite questa pagina. Per un isolamento vero tra account serve Firebase Authentication con regole legate all'utente autenticato: dimmi se vuoi che lo implementiamo.</div>
-        <div class="panel tablewrap"><table class="user-table"><thead><tr><th>Codice</th><th>Nome</th><th>Ruolo</th><th>UID</th><th>Azioni</th></tr></thead><tbody id="usersTable"></tbody></table></div>
+        <div class="panel tablewrap"><table class="user-table"><thead><tr><th data-sort="code" data-table="users">Codice<span class="arr"></span></th><th data-sort="name" data-table="users">Nome<span class="arr"></span></th><th data-sort="role" data-table="users">Ruolo<span class="arr"></span></th><th>UID</th><th>Azioni</th></tr></thead><tbody id="usersTable"></tbody></table></div>
 
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:30px">
           <div><h2>Ruoli e permessi</h2><p class="muted">Crea ruoli intermedi e scegli cosa può o non può fare ciascuno. L'ordine è il livello, dal più basso al più alto; l'Amministratore resta sempre il più alto e con tutti i poteri.</p></div>
           <button id="newRole" class="btn primary">+ Nuovo ruolo</button>
         </div>
-        <div class="panel tablewrap" style="margin-top:14px"><table class="user-table"><thead><tr><th>Livello</th><th>Ruolo</th><th>Permessi</th><th>Utenti</th><th>Azioni</th></tr></thead><tbody id="rolesTable"></tbody></table></div>
+        <div class="panel tablewrap" style="margin-top:14px"><table class="user-table"><thead><tr><th data-sort="level" data-table="roles">Livello<span class="arr"></span></th><th data-sort="name" data-table="roles">Ruolo<span class="arr"></span></th><th>Permessi</th><th data-sort="count" data-table="roles">Utenti<span class="arr"></span></th><th>Azioni</th></tr></thead><tbody id="rolesTable"></tbody></table></div>
       </section>
 
       <section id="accountPage" class="hidden">
@@ -282,7 +287,7 @@ input.colorpick{width:44px;height:34px;padding:2px;border-radius:8px;cursor:poin
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js';
-import { getFirestore, doc, getDoc, updateDoc, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
+import { getFirestore, doc, getDoc, updateDoc, setDoc, deleteDoc, serverTimestamp, deleteField } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyCCwyaQa0W40jQyUfsGkBOISpAvPMLvPYU",
@@ -307,6 +312,17 @@ window.dastyDb={
   },
   saveCentro:async(patch)=>{
     await updateDoc(centroRef,patch);
+  },
+  // Presenza online: campo "presence.<utente>" dentro lo stesso documento (nessuna nuova regola necessaria).
+  touch:async(key,clear)=>{
+    await updateDoc(centroRef,{['presence.'+key]:clear?deleteField():serverTimestamp()});
+  },
+  getPresence:async()=>{
+    const snap=await getDoc(centroRef);
+    const pr=(snap.exists()&&snap.data().presence)||{};
+    const out={};
+    for(const k in pr){const v=pr[k];out[k]=v&&v.toMillis?v.toMillis():Number(v)||0}
+    return out;
   },
   // PDF delle SOP: salvati come testo base64 spezzato in blocchi da ~700 KB
   // nella collezione "sopfiles" (un documento Firestore non può superare 1 MB).
@@ -441,14 +457,72 @@ async function saveRoles(){
   try{await window.dastyDb.saveCentro({roles});}
   catch(e){console.error(e);alert('Errore nel salvataggio su Firestore.');throw e}
 }
+const sortState={users:{key:null,dir:1},roles:{key:'level',dir:1}};
+const cmp=(x,y)=>typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'it',{sensitivity:'base'});
+function sortedUsers(){
+  const st=sortState.users,lvl=id=>{const i=roles.findIndex(r=>r.id===id);return i<0?999:i};
+  const rows=users.map((u,i)=>({u,i}));
+  if(!st.key)return rows;
+  const val=({u})=>st.key==='role'?lvl(u.role):String(u[st.key]||'');
+  return rows.sort((a,b)=>cmp(val(a),val(b))*st.dir||cmp(a.u.code,b.u.code));
+}
+function sortedRoles(){
+  const st=sortState.roles;
+  const rows=roles.map((r,i)=>({r,i}));
+  const val=({r,i})=>st.key==='name'?r.name:st.key==='count'?users.filter(u=>u.role===r.id).length:i;
+  return rows.sort((a,b)=>cmp(val(a),val(b))*st.dir||a.i-b.i);
+}
+function updateSortArrows(){
+  document.querySelectorAll('th[data-sort]').forEach(th=>{
+    const st=sortState[th.dataset.table],on=st.key===th.dataset.sort;
+    th.querySelector('.arr').textContent=on?(st.dir===1?'▲':'▼'):'';
+  });
+}
+document.addEventListener('click',e=>{
+  const th=e.target.closest('th[data-sort]');if(!th)return;
+  const st=sortState[th.dataset.table],k=th.dataset.sort;
+  if(st.key===k)st.dir=-st.dir;else{st.key=k;st.dir=1}
+  render();
+});
+// ===== Presenza online =====
+let presence={},hbTimer=null,presTimer=null;
+const ONLINE_MS=150000;
+const presKey=c=>'u_'+String(c).toLowerCase().replace(/[^a-z0-9_]/g,'_');
+function paintPresence(){
+  const now=Date.now();
+  document.querySelectorAll('.pslot').forEach(el=>{
+    const t=presence[presKey(el.dataset.code)]||0;
+    const on=el.dataset.code===String(currentUser&&currentUser.code).toLowerCase()||(now-t<ONLINE_MS&&t>0);
+    el.innerHTML=on?'<i class="online-dot" title="Online"></i>':'';
+  });
+}
+async function refreshPresence(){
+  if(!currentUser||currentUser.role!=='admin'||document.hidden)return;
+  try{presence=await window.dastyDb.getPresence();paintPresence()}catch(e){console.error(e)}
+}
+function beat(){
+  if(!currentUser||document.hidden)return;
+  window.dastyDb.touch(presKey(currentUser.code)).catch(e=>console.error(e));
+}
+function startHeartbeat(){
+  clearInterval(hbTimer);clearInterval(presTimer);
+  beat();hbTimer=setInterval(beat,60000);
+  if(currentUser.role==='admin'){refreshPresence();presTimer=setInterval(()=>{if(!$('utentiPage').classList.contains('hidden'))refreshPresence()},30000)}
+}
+function stopHeartbeat(){
+  clearInterval(hbTimer);clearInterval(presTimer);hbTimer=presTimer=null;
+  if(currentUser)window.dastyDb.touch(presKey(currentUser.code),true).catch(()=>{});
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){beat();refreshPresence()}});
 function renderRoles(){
   if(!$('rolesTable'))return;
-  $('rolesTable').innerHTML=roles.map((r,i)=>{
+  const byLevel=sortState.roles.key==='level'&&sortState.roles.dir===1;
+  $('rolesTable').innerHTML=sortedRoles().map(({r,i})=>{
     const n=users.filter(u=>u.role===r.id).length;
     const on=PERMS.filter(p=>r.perms&&r.perms[p.k]);
     const chips=r.id==='admin'?'<span class="permchip">Tutti i poteri + gestione accessi e ruoli</span>':on.length?on.map(p=>`<span class="permchip">${esc(p.short)}</span>`).join(''):'<span class="muted">Solo consultazione e segnalazione guasti</span>';
     const last=roles.length-2; // ultimo ruolo non-admin
-    const acts=r.id==='admin'?'<span class="muted">Fisso</span>':`<button class="btn small roleUp" data-i="${i}" ${i===0?'disabled':''} title="Alza livello">↑</button> <button class="btn small roleDown" data-i="${i}" ${i>=last?'disabled':''} title="Abbassa livello">↓</button> <button class="btn small editRole" data-i="${i}">Modifica</button>${r.builtin?'':` <button class="btn small danger deleteRole" data-i="${i}">Elimina</button>`}`;
+    const acts=r.id==='admin'?'<span class="muted">Fisso</span>':`<button class="btn small roleUp" data-i="${i}" ${i===0||!byLevel?'disabled':''} title="${byLevel?'Alza livello':'Ordina per Livello per spostare i ruoli'}">↑</button> <button class="btn small roleDown" data-i="${i}" ${i>=last||!byLevel?'disabled':''} title="${byLevel?'Abbassa livello':'Ordina per Livello per spostare i ruoli'}">↓</button> <button class="btn small editRole" data-i="${i}">Modifica</button>${r.builtin?'':` <button class="btn small danger deleteRole" data-i="${i}">Elimina</button>`}`;
     return `<tr><td>${i+1}</td><td>${roleBadge(r.id)}</td><td><div class="permchips">${chips}</div></td><td>${n}</td><td>${acts}</td></tr>`;
   }).join('');
 }
@@ -492,8 +566,9 @@ $('simGrid').innerHTML=sortedForDisplay(sims).map(simCard).join('');
 if($('sopFilterSim')&&!$('sopFilterSim').dataset.filled){$('sopFilterSim').insertAdjacentHTML('beforeend',sopScopeList().map(s=>`<option value="${esc(s.name)}">${esc(s.name)}</option>`).join(''));$('sopFilterSim').dataset.filled='1'}
 renderSopList();
 $('checkList').innerHTML=sims.map(s=>`<button class="card" style="text-align:left" data-check="${s.id}"><div class="simname-row">${ic(simIconKey(s),22)}<b>${esc(s.name)}</b></div><div class="muted" style="margin-top:5px">Checklist di accensione${s.checkPdf?'<span class="pdfbadge">PDF</span>':''}${s.check.length?' · '+s.check.length+' punti':''}</div></button>`).join('');
-if(currentUser.role==='admin')renderRoles();
-if(currentUser.role==='admin')$('usersTable').innerHTML=users.map((u,i)=>`<tr><td><b>${esc(u.code)}</b></td><td>${esc(u.name)}</td><td>${roleBadge(u.role)}</td><td>••••••</td><td><button class="btn small editUser" data-i="${i}">Modifica</button> ${u.code!=='dastyadmin'?`<button class="btn small danger deleteUser" data-i="${i}">Elimina</button>`:''}</td></tr>`).join('');
+if(currentUser.role==='admin'){renderRoles();updateSortArrows();}
+if(currentUser.role==='admin')$('usersTable').innerHTML=sortedUsers().map(({u,i})=>`<tr><td><b>${esc(u.code)}</b><span class="pslot" data-code="${esc(String(u.code).toLowerCase())}"></span></td><td>${esc(u.name)}</td><td>${roleBadge(u.role)}</td><td>••••••</td><td><button class="btn small editUser" data-i="${i}">Modifica</button> ${u.code!=='dastyadmin'?`<button class="btn small danger deleteUser" data-i="${i}">Elimina</button>`:''}</td></tr>`).join('');
+paintPresence();
 $('accName').textContent=currentUser.name||'—';
 $('accCode').textContent=currentUser.code;
 $('accRole').innerHTML=roleBadge(currentUser.role);
@@ -510,7 +585,7 @@ let canEdit=can('sopEdit'),canDel=can('sopDelete');
 $('sopList').innerHTML=list.length?list.map(x=>`<article class="card"><div class="sop"><div><div class="simname-row">${ic('sop',18)}<b>${x.code?`<span class="muted">${esc(x.code)}</span> · `:''}${esc(x.title)}</b>${x.pdf?'<span class="pdfbadge">PDF</span>':''}</div><div class="muted">${esc(x.sim)} · Versione ${esc(x.version)}</div></div><div class="actions" style="margin-top:0"><button class="btn small viewSop" data-i="${x._i}">Apri</button>${canEdit?`<button class="btn small editSop" data-i="${x._i}">Modifica</button>`:''}${canDel?`<button class="btn small danger deleteSop" data-i="${x._i}">Elimina</button>`:''}</div></div><div class="sopbody hidden" id="sopbody${x._i}">${esc(x.text)}</div></article>`).join(''):'<p class="muted">Nessuna SOP trovata.</p>';
 }
 const pageTitles={dashboard:'Dashboard',sop:'SOP',checklist:'Checklist di accensione',utenti:'Gestione accessi',account:'Il mio account'};
-function page(p){['dashboard','sop','checklist','utenti','account'].forEach(x=>$(`${x}Page`).classList.toggle('hidden',x!==p));document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));if($('pageTitle'))$('pageTitle').textContent=pageTitles[p]||''}
+function page(p){['dashboard','sop','checklist','utenti','account'].forEach(x=>$(`${x}Page`).classList.toggle('hidden',x!==p));document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));if($('pageTitle'))$('pageTitle').textContent=pageTitles[p]||'';if(p==='utenti')refreshPresence()}
 let pdfBlobUrl=null;
 function openModal(html){$('modalContent').classList.remove('wide');$('modalContent').innerHTML=html;$('modal').classList.remove('hidden')}
 function closeModal(){$('modal').classList.add('hidden');if(pdfBlobUrl){URL.revokeObjectURL(pdfBlobUrl);pdfBlobUrl=null}}
@@ -568,7 +643,7 @@ try{
 }
 });
 $('brandLink').addEventListener('click',()=>window.open(BRAND_LINK_URL,'_blank'));
-$('logout').addEventListener('click',()=>{sessionStorage.removeItem('dasty_session');currentUser=null;$('app').classList.add('hidden');$('login').classList.remove('hidden');$('password').value=''});
+$('logout').addEventListener('click',()=>{sessionStorage.removeItem('dasty_session');stopHeartbeat();currentUser=null;$('app').classList.add('hidden');$('login').classList.remove('hidden');$('password').value=''});
 $('cpForm').addEventListener('submit',e=>{
   e.preventDefault();
   (async()=>{
@@ -747,6 +822,7 @@ if(s.checkPdf){
 }
 async function afterLogin(){
   $('login').classList.add('hidden');$('app').classList.remove('hidden');
+  startHeartbeat();
   $('roleLabel').textContent=roleLabel(currentUser.role)+' · '+(currentUser.name||currentUser.code);
   $('usersNav').classList.toggle('hidden',currentUser.role!=='admin');
   render();
