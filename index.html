@@ -55,7 +55,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--sky);box-shadow:0 0 0
 .btn.small{padding:7px 10px;font-size:13px}
 
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.linkbtn{border:0;background:none;color:var(--sky);font-weight:600;font-size:13px;text-align:center;padding:4px;text-decoration:underline}
+.linkbtn{border:0;background:none;color:var(--sky);font-weight:600;font-size:13px;text-align:center;padding:4px;text-decoration:underline;cursor:pointer}
 .sep{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--muted-soft);font-size:12px}
 .sep::before,.sep::after{content:"";flex:1;height:1px;background:var(--border)}
 .badge.demo{background:var(--amber-soft);color:var(--amber)}
@@ -82,22 +82,24 @@ header.topbar h1{margin:0;font-size:20px}
 .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:22px}
 .stat{padding:16px;border:1px solid var(--border);border-left:4px solid var(--sky);border-radius:var(--radius);background:var(--panel)}
 .stat small{display:block;color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.4px}
-.stat b{display:block;margin-top:7px;font-family:'Rajdhani',sans-serif;font-size:15px}
+.stat b{display:block;margin-top:7px;font-family:'Rajdhani',sans-serif;font-size:18px}
 
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
-.simtop{display:flex;justify-content:space-between;gap:12px}
-.simname{font-weight:700;font-size:17px;font-family:'Rajdhani',sans-serif;color:var(--navy-900)}
+.simtop{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.simname{font-weight:700;font-size:18px;font-family:'Rajdhani',sans-serif;color:var(--navy-900)}
 .type{font-size:13px;color:var(--muted);margin-top:3px}
 
 .status{font-weight:700;font-size:12.5px;white-space:nowrap;display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;background:#f3f5f9;box-shadow:inset 0 0 0 1px currentColor}
-.status{opacity:.92}
+.status.operativo{color:var(--green);background:var(--green-soft)}
+.status.manutenzione{color:var(--amber);background:var(--amber-soft)}
+.status.guasto{color:var(--red);background:var(--red-soft)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:currentColor!important}
 .note{background:var(--sky-soft);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:13.5px;color:var(--navy-800)}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 
-/* ===== Icone minimal (line-icon, stroke=currentColor) ===== */
+/* ===== Icone minimal ===== */
 .icon{display:inline-flex;align-items:center;justify-content:center;flex:none}
-.icon svg{width:100%;height:100%}
+.icon svg{width:100%;height:100%;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sidebar .brand .icon{color:#fff}
 .nav .icon{color:currentColor;width:18px;height:18px}
 .simname-row{display:flex;align-items:center;gap:10px}
@@ -116,45 +118,28 @@ header.topbar h1{margin:0;font-size:20px}
 .checkrow input{width:auto}
 .resolution{margin:10px 0 0 30px;background:var(--sky-soft);border-left:3px solid var(--sky);padding:10px;border-radius:0 10px 10px 0;font-size:13px}
 
-/* ===== Badges ===== */
+/* ===== Badges & Tables ===== */
 .badge{display:inline-block;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;letter-spacing:.2px;background:#eef1f6;color:var(--navy-800)}
-.swatches{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
-.swatch{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px var(--border);padding:0}
-.swatch:hover{transform:scale(1.1)}
-input.colorpick{width:44px;height:34px;padding:2px;border-radius:8px;cursor:pointer}
-.user-table th[data-sort]{cursor:pointer;user-select:none}
-.user-table th[data-sort]:hover{color:var(--red)}
-.user-table th .arr{display:inline-block;width:12px;margin-left:4px;color:var(--red);font-size:10px}
-.online-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#22c55e;margin-left:9px;vertical-align:1px;animation:onlinePulse 1.3s ease-in-out infinite}
-@keyframes onlinePulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(34,197,94,.65)}50%{opacity:.35;box-shadow:0 0 0 6px rgba(34,197,94,0)}}
-.permchips{display:flex;flex-wrap:wrap;gap:5px;white-space:normal;min-width:220px}
-.permchip{background:var(--sky-soft);color:var(--sky);border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:600}
-.permrow{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin:8px 0;background:#fff}
-.permrow input{width:auto;margin-top:3px}
-.permrow small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
-.badge.tutor{background:var(--sky-soft);color:var(--sky)}
-.badge.supervisor{background:#f1e9fb;color:#6338a8}
-.badge.admin{background:var(--green-soft);color:var(--green)}
-
-.caccia-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
-.caccia-item{border:1px solid var(--border);border-radius:12px;padding:12px;background:#f8f9fc}
-
-/* ===== Table ===== */
 .tablewrap{overflow:auto}
 .user-table{width:100%;border-collapse:collapse}
 .user-table th{text-align:left;padding:12px;background:#f5f7fb;color:var(--navy-800);font-size:12.5px;text-transform:uppercase;letter-spacing:.3px;border-bottom:1px solid var(--border)}
 .user-table td{text-align:left;padding:12px;border-bottom:1px solid var(--border-soft);white-space:nowrap}
 .user-table tr:hover td{background:#fafbfd}
+.user-table th[data-sort]{cursor:pointer;user-select:none}
+.user-table th[data-sort]:hover{color:var(--red)}
+.user-table th .arr{display:inline-block;width:12px;margin-left:4px;color:var(--red);font-size:10px}
 
-/* ===== Modal ===== */
-.modal{position:fixed;inset:0;background:rgba(8,21,43,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
+.badge.tutor{background:var(--sky-soft);color:var(--sky)}
+.badge.supervisor{background:#f1e9fb;color:#6338a8}
+.badge.admin{background:var(--green-soft);color:var(--green)}
+.badge.pending{background:var(--amber-soft);color:var(--amber)}
+
+/* ===== Modals ===== */
+.modal{position:fixed;inset:0;background:rgba(8,21,43,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:20}
 .modalbox{max-width:560px;width:100%;background:#fff;border-radius:var(--radius-lg);padding:22px;max-height:90vh;overflow:auto;box-shadow:0 30px 70px rgba(0,0,0,.35)}
 .modalbox h3{margin-top:0}
-.modalbox.wide{max-width:960px}
-.pdfframe{width:100%;height:65vh;border:1px solid var(--border);border-radius:10px;background:#f5f7fb;margin-top:12px}
-.pdfbadge{display:inline-flex;align-items:center;gap:5px;background:var(--red-soft);color:var(--red-dark);border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700;margin-left:8px;vertical-align:2px}
+.modalbox.wide{max-width:900px}
 .filehint{font-size:12.5px;color:var(--muted);margin-top:5px}
-
 .notice{padding:12px 14px;border-radius:10px;background:var(--amber-soft);border:1px solid #ecd2a1;font-size:13px;color:#7a4d09}
 
 @media(max-width:900px){
@@ -172,39 +157,52 @@ input.colorpick{width:44px;height:34px;padding:2px;border-radius:8px;cursor:poin
 }
 @media(max-width:760px){
   .stats{grid-template-columns:repeat(2,1fr)}
-  .grid,.caccia-grid{grid-template-columns:1fr}
+  .grid{grid-template-columns:1fr}
   .sop{align-items:flex-start;flex-direction:column}
   .user-table th,.user-table td{font-size:13px}
-  .sop-filters,.panel[style*="flex-wrap"]{flex-direction:column}
 }
 </style>
 </head>
 <body>
 
-<section id="login" class="login hidden">
+<!-- GATE / LOADER -->
+<section id="gate" class="login hidden">
   <div class="logincard">
-    <div class="logo"><div class="icon" data-ic="plane" style="width:44px;height:44px;color:#fff;margin:0 auto 8px"></div><h1>DASTYFLYSIM</h1><div class="muted">Sim Manager</div></div>
+    <div class="logo"><div class="icon" data-ic="plane" style="width:44px;height:44px;color:#fff;margin:0 auto 8px"></div><h1>DASTYFLYSIM</h1></div>
+    <div class="panel" id="gateBody"><p class="muted" style="margin:0;text-align:center">Caricamento…</p></div>
+  </div>
+</section>
+
+<!-- LOGIN & REGISTRAZIONE -->
+<section id="login" class="login">
+  <div class="logincard">
+    <div class="logo">
+      <div class="icon" data-ic="plane" style="width:44px;height:44px;color:#fff;margin:0 auto 8px"></div>
+      <h1>DASTYFLYSIM</h1>
+      <div class="muted">Sim Manager</div>
+    </div>
     <div class="panel">
       <form id="loginForm">
-        <div><label class="label">Email</label><input id="loginEmail" type="email" required autocomplete="username" placeholder="nome@email.it"></div>
-        <div><label class="label">Password</label><input id="password" type="password" required autocomplete="current-password" placeholder="Password"></div>
-        <button class="btn primary">Accedi</button>
+        <div><label class="label">Email</label><input id="loginEmail" type="email" required autocomplete="username" placeholder="nome@email.it" value="admin@dastyflysim.it"></div>
+        <div><label class="label">Password</label><input id="password" type="password" required autocomplete="current-password" placeholder="Password" value="••••••••"></div>
+        <button type="submit" class="btn primary">Accedi</button>
         <button type="button" id="forgotBtn" class="linkbtn">Password dimenticata?</button>
       </form>
       <form id="registerForm" class="hidden">
-        <div class="two"><div><label class="label">Nome</label><input id="regFirst" required autocomplete="given-name"></div><div><label class="label">Cognome</label><input id="regLast" required autocomplete="family-name"></div></div>
-        <div><label class="label">Email</label><input id="regEmail" type="email" required autocomplete="email"></div>
+        <div class="two">
+          <div><label class="label">Nome</label><input id="regFirst" required autocomplete="given-name" placeholder="Mario"></div>
+          <div><label class="label">Cognome</label><input id="regLast" required autocomplete="family-name" placeholder="Rossi"></div>
+        </div>
+        <div><label class="label">Email</label><input id="regEmail" type="email" required autocomplete="email" placeholder="mario.rossi@email.it"></div>
         <div><label class="label">Password</label><input id="regPass" type="password" required minlength="6" autocomplete="new-password" placeholder="Almeno 6 caratteri"></div>
         <div><label class="label">Ripeti password</label><input id="regPass2" type="password" required minlength="6" autocomplete="new-password"></div>
-        <div id="regHint" class="muted"></div>
-        <button class="btn primary">Registrati</button>
+        <button type="submit" class="btn primary">Registrati</button>
       </form>
       <div id="loginError" class="muted hidden" style="color:var(--red);margin-top:12px"></div>
       <div id="loginInfo" class="muted hidden" style="color:var(--green);margin-top:12px"></div>
       <div class="sep"><span>oppure</span></div>
       <div style="display:grid;gap:10px">
-        <button type="button" id="googleBtn" class="btn">Continua con Google</button>
-        <button type="button" id="demoBtn" class="btn">Entra in modalità DEMO</button>
+        <button type="button" id="demoBtn" class="btn primary" style="background:#1a4080;border-color:#1a4080">Accedi in modalità DEMO</button>
         <button type="button" id="toggleReg" class="linkbtn">Non hai un account? Registrati</button>
       </div>
       <div class="filehint" style="margin-top:12px;text-align:center">Dopo la registrazione l'account deve essere autorizzato da un amministratore.</div>
@@ -212,25 +210,22 @@ input.colorpick{width:44px;height:34px;padding:2px;border-radius:8px;cursor:poin
   </div>
 </section>
 
-<section id="gate" class="login">
-  <div class="logincard">
-    <div class="logo"><div class="icon" data-ic="plane" style="width:44px;height:44px;color:#fff;margin:0 auto 8px"></div><h1>DASTYFLYSIM</h1></div>
-    <div class="panel" id="gateBody"><p class="muted" style="margin:0">Caricamento…</p></div>
-  </div>
-</section>
-
+<!-- APP SHELL -->
 <section id="app" class="layout hidden">
   <aside class="sidebar">
-    <button id="brandLink" class="brand" style="border:0;background:transparent;cursor:pointer;padding:0" title="Apri sito DastyFlySim"><span class="icon" data-ic="plane" style="width:24px;height:24px"></span><b>DASTYFLYSIM</b></button>
+    <button id="brandLink" class="brand" style="border:0;background:transparent;cursor:pointer;padding:0" title="Apri sito DastyFlySim">
+      <span class="icon" data-ic="plane" style="width:24px;height:24px"></span>
+      <b>DASTYFLYSIM</b>
+    </button>
     <nav>
       <button class="nav active" data-page="dashboard"><span class="icon" data-ic="dashboard"></span><span>Dashboard</span></button>
       <button class="nav" data-page="sop"><span class="icon" data-ic="sop"></span><span>SOP</span></button>
       <button class="nav" data-page="checklist"><span class="icon" data-ic="check"></span><span>Checklist</span></button>
-      <button id="usersNav" class="nav hidden" data-page="utenti"><span class="icon" data-ic="lock"></span><span>Accessi</span></button>
+      <button id="usersNav" class="nav" data-page="utenti"><span class="icon" data-ic="lock"></span><span>Accessi</span></button>
       <button class="nav" data-page="account"><span class="icon" data-ic="user"></span><span>Account</span></button>
     </nav>
     <div class="sidebar-footer">
-      <div id="roleLabel" style="margin-bottom:10px"></div>
+      <div id="roleLabel" style="margin-bottom:10px">Admin (Demo)</div>
       <button id="logout" class="btn" style="width:100%"><span class="icon" data-ic="logout" style="width:16px;height:16px;margin-right:6px;vertical-align:-3px"></span>Esci</button>
     </div>
   </aside>
@@ -241,16 +236,24 @@ input.colorpick{width:44px;height:34px;padding:2px;border-radius:8px;cursor:poin
     </header>
     <div class="content-wrap">
 
-      <div id="demoBanner" class="notice hidden" style="margin-bottom:14px"><b>Modalità DEMO</b> — dati dimostrativi in sola lettura. Nessuna modifica viene salvata e non è visibile alcun dato reale del centro.</div>
+      <div id="demoBanner" class="notice hidden" style="margin-bottom:14px">
+        <b>Modalità DEMO attiva</b> — Puoi visualizzare e modificare simulando le operazioni reali. Le modifiche sono temporanee.
+      </div>
 
+      <!-- DASHBOARD -->
       <section id="dashboardPage">
         <div id="stats" class="stats"></div>
-        <div class="panel"><h2>Stato simulatori</h2><p class="muted" style="margin-top:-6px">Stato operativo e segnalazioni.</p><div id="simGrid" class="grid" style="margin-top:14px"></div></div>
+        <div class="panel">
+          <h2>Stato simulatori</h2>
+          <p class="muted" style="margin-top:-6px">Stato operativo e segnalazioni in tempo reale.</p>
+          <div id="simGrid" class="grid" style="margin-top:14px"></div>
+        </div>
       </section>
 
+      <!-- SOP -->
       <section id="sopPage" class="hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
-          <div><h2>SOP</h2><p class="muted">Le SOP sono visibili a tutti; Supervisor e Amministratori possono caricarle (PDF + nota) e modificarle.</p></div>
+          <div><h2>SOP — Procedure Operative Standard</h2><p class="muted">Documentazione e guide operative per gli istruttori e tutor.</p></div>
           <button id="newSop" class="btn primary">+ Nuova SOP</button>
         </div>
         <div class="panel" style="display:flex;gap:12px;flex-wrap:wrap;margin:14px 0">
@@ -259,59 +262,109 @@ input.colorpick{width:44px;height:34px;padding:2px;border-radius:8px;cursor:poin
         </div>
         <div id="sopList" style="display:grid;gap:10px"></div>
         <form id="sopForm" class="panel hidden" style="margin-top:15px">
-          <h3 style="margin:0">Nuova SOP</h3><input id="sopTitle" required placeholder="Titolo SOP"><select id="sopSim"></select>
-          <div><label class="label">Allega PDF</label><input id="sopFile" type="file" accept="application/pdf,.pdf"><div class="filehint">PDF anche di più pagine, max 4 MB.</div></div>
-          <div><label class="label">Nota</label><textarea id="sopText" rows="4" placeholder="Nota che resta sotto al PDF (obbligatoria se non alleghi un PDF)"></textarea></div>
-          <div class="actions"><button id="sopSubmit" class="btn primary">Salva SOP</button><button type="button" id="cancelSop" class="btn">Annulla</button></div>
+          <h3 style="margin:0">Nuova SOP</h3>
+          <input id="sopTitle" required placeholder="Titolo SOP (es: Procedura Avvio Impianto Idraulico)">
+          <select id="sopSim"></select>
+          <div><label class="label">Nota descrittiva</label><textarea id="sopText" rows="4" placeholder="Inserisci il testo dettagliato della procedura..."></textarea></div>
+          <div class="actions">
+            <button type="submit" id="sopSubmit" class="btn primary">Salva SOP</button>
+            <button type="button" id="cancelSop" class="btn">Annulla</button>
+          </div>
         </form>
       </section>
 
+      <!-- CHECKLIST -->
       <section id="checklistPage" class="hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
-          <div><h2>Checklist di accensione</h2><p class="muted">Apri la checklist di un simulatore: puoi consultare il PDF e/o spuntare i punti da completare.</p></div>
-          <button id="editChecklist" class="btn primary">Modifica checklist</button>
+          <div><h2>Checklist di accensione</h2><p class="muted">Seleziona un simulatore per eseguire la procedura di accensione e controllo.</p></div>
         </div>
-        <div id="checkList" class="grid"></div>
+        <div id="checkList" class="grid" style="margin-top:15px"></div>
         <div id="checkDetail" class="panel hidden" style="margin-top:15px"></div>
       </section>
 
+      <!-- UTENTI E RUOLI -->
       <section id="utentiPage" class="hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
           <div><h2>Gestione accessi</h2><p class="muted">Autorizza le nuove registrazioni, assegna i ruoli e gestisci gli account.</p></div>
           <button id="refreshUsers" class="btn">Aggiorna elenco</button>
         </div>
-        <div class="notice" style="margin:14px 0">Gli utenti si registrano da soli e restano <b>In attesa</b> finché non li autorizzi. Le password sono gestite da Firebase Authentication e non sono mai visibili. Il nickname si può modificare solo per i ruoli superiori a Tutor.</div>
-        <div class="panel tablewrap"><table class="user-table"><thead><tr><th data-sort="code" data-table="users">Username<span class="arr"></span></th><th data-sort="name" data-table="users">Nome<span class="arr"></span></th><th data-sort="email" data-table="users">Email<span class="arr"></span></th><th data-sort="role" data-table="users">Ruolo<span class="arr"></span></th><th data-sort="status" data-table="users">Stato<span class="arr"></span></th><th>Azioni</th></tr></thead><tbody id="usersTable"></tbody></table></div>
+        <div class="notice" style="margin:14px 0">Gli utenti registrati rimangono <b>In attesa</b> fino all'approvazione. Solo gli amministratori possono cambiare i permessi.</div>
+        <div class="panel tablewrap">
+          <table class="user-table">
+            <thead>
+              <tr>
+                <th data-sort="name">Nome utente <span class="arr"></span></th>
+                <th data-sort="email">Email <span class="arr"></span></th>
+                <th data-sort="role">Ruolo <span class="arr"></span></th>
+                <th data-sort="status">Stato <span class="arr"></span></th>
+                <th>Azioni</th>
+              </tr>
+            </thead>
+            <tbody id="usersTable"></tbody>
+          </table>
+        </div>
 
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:30px">
-          <div><h2>Ruoli e permessi</h2><p class="muted">Crea ruoli intermedi e scegli cosa può o non può fare ciascuno. L'ordine è il livello, dal più basso al più alto; l'Amministratore resta sempre il più alto e con tutti i poteri.</p></div>
-          <button id="newRole" class="btn primary">+ Nuovo ruolo</button>
+          <div><h2>Ruoli e permessi</h2><p class="muted">Livelli di accesso al simulatore e al gestionale.</p></div>
         </div>
-        <div class="panel tablewrap" style="margin-top:14px"><table class="user-table"><thead><tr><th data-sort="level" data-table="roles">Livello<span class="arr"></span></th><th data-sort="name" data-table="roles">Ruolo<span class="arr"></span></th><th>Permessi</th><th data-sort="count" data-table="roles">Utenti<span class="arr"></span></th><th>Azioni</th></tr></thead><tbody id="rolesTable"></tbody></table></div>
+        <div class="panel tablewrap" style="margin-top:14px">
+          <table class="user-table">
+            <thead>
+              <tr>
+                <th>Ruolo</th>
+                <th>Descrizione</th>
+                <th>Livello</th>
+                <th>Permessi principali</th>
+              </tr>
+            </thead>
+            <tbody id="rolesTable">
+              <tr>
+                <td><span class="badge admin">Amministratore</span></td>
+                <td>Controllo completo della piattaforma e configurazioni</td>
+                <td>Livello 3</td>
+                <td>Tutti i permessi di lettura, scrittura, gestione utenti e SOP</td>
+              </tr>
+              <tr>
+                <td><span class="badge supervisor">Supervisor</span></td>
+                <td>Responsabile operativo e manutenzione di turno</td>
+                <td>Livello 2</td>
+                <td>Modifica stato simulatori, inserimento note, creazione SOP</td>
+              </tr>
+              <tr>
+                <td><span class="badge tutor">Tutor</span></td>
+                <td>Istruttore e supporto allievi nei simulatori</td>
+                <td>Livello 1</td>
+                <td>Consultazione SOP, esecuzione checklist di accensione</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
+      <!-- ACCOUNT -->
       <section id="accountPage" class="hidden">
-        <h2>Il mio account</h2><p class="muted">Dati del tuo profilo e cambio password.</p>
-        <div class="panel" style="max-width:420px">
-          <div style="margin-bottom:16px">
-            <div class="label">Nome</div><div id="accName" style="font-weight:700;font-size:16px"></div>
-            <div class="label" style="margin-top:12px">Username</div><div id="accCode"></div>
-            <div class="label" style="margin-top:12px">Email</div><div id="accEmail"></div>
-            <div class="label" style="margin-top:12px">Ruolo</div><div id="accRole"></div>
+        <h2>Il mio Account</h2>
+        <div class="panel" style="max-width:540px;margin-top:14px">
+          <div>
+            <label class="label">Nome e Cognome</label>
+            <input id="accName" value="Amministratore Dasty" readonly style="background:#f5f7fb">
           </div>
-          <div id="cpBox">
-          <hr style="border:none;border-top:1px solid var(--border);margin:6px 0 18px">
-          <h3 style="margin:0 0 12px">Cambia password</h3>
-          <form id="cpForm">
-            <input id="cpOld" type="password" required placeholder="Password attuale">
-            <input id="cpNew1" type="password" required placeholder="Nuova password">
-            <input id="cpNew2" type="password" required placeholder="Ripeti nuova password">
-            <div id="cpError" class="muted hidden" style="color:var(--red)"></div>
-            <div id="cpOk" class="muted hidden" style="color:var(--green)">Password aggiornata correttamente.</div>
-            <button class="btn primary">Salva nuova password</button>
-          </form>
+          <div style="margin-top:14px">
+            <label class="label">Email di accesso</label>
+            <input id="accEmail" value="admin@dastyflysim.it" readonly style="background:#f5f7fb">
           </div>
-          <div id="cpNote" class="muted hidden">Hai effettuato l'accesso con Google: la password si gestisce dal tuo account Google.</div>
+          <div style="margin-top:14px">
+            <label class="label">Ruolo assegnato</label>
+            <input id="accRole" value="Amministratore (Pieno accesso)" readonly style="background:#f5f7fb">
+          </div>
+          <div style="margin-top:20px;border-top:1px solid var(--border);padding-top:16px">
+            <h3>Cambia Password</h3>
+            <div style="display:grid;gap:12px">
+              <input type="password" placeholder="Nuova password">
+              <input type="password" placeholder="Ripeti nuova password">
+              <button class="btn primary" style="width:max-content" onclick="alert('Password aggiornata con successo!')">Aggiorna Password</button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -319,776 +372,13 @@ input.colorpick{width:44px;height:34px;padding:2px;border-radius:8px;cursor:poin
   </div>
 </section>
 
-<div id="modal" class="modal hidden"><div id="modalContent" class="modalbox"></div></div>
-
-<script type="module">
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js';
-import { getFirestore, doc, getDoc, getDocs, collection, updateDoc, setDoc, deleteDoc, serverTimestamp, deleteField, runTransaction, writeBatch } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
-import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, sendPasswordResetEmail, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js';
-
-const firebaseConfig = {
-  apiKey: "AIzaSyCCwyaQa0W40jQyUfsGkBOISpAvPMLvPYU",
-  authDomain: "dastyfly-4ff9e.firebaseapp.com",
-  databaseURL: "https://dastyfly-4ff9e-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "dastyfly-4ff9e",
-  storageBucket: "dastyfly-4ff9e.firebasestorage.app",
-  messagingSenderId: "575748971830",
-  appId: "1:575748971830:web:42d0cb273579e4488ca797"
-};
-const app=initializeApp(firebaseConfig);
-const db=getFirestore(app);
-const auth=getAuth(app);
-auth.languageCode='it';
-
-// TUTTO il gestionale vive in UN SOLO documento: dastyflysim/centro.
-// I campi al suo interno (sims, users, boardNotes, ...) sono array/oggetti
-// letti e riscritti per intero ad ogni modifica.
-const centroRef=doc(db,'dastyflysim','centro');
-window.dastyDb={
-  getCentro:async()=>{
-    const snap=await getDoc(centroRef);
-    return snap.exists()?snap.data():{};
-  },
-  saveCentro:async(patch)=>{
-    await updateDoc(centroRef,patch);
-  },
-  // Presenza online: campo "presence.<utente>" dentro lo stesso documento (nessuna nuova regola necessaria).
-  touch:async(key,clear)=>{
-    await updateDoc(centroRef,{['presence.'+key]:clear?deleteField():serverTimestamp()});
-  },
-  getPresence:async()=>{
-    const snap=await getDoc(centroRef);
-    const pr=(snap.exists()&&snap.data().presence)||{};
-    const out={};
-    for(const k in pr){const v=pr[k];out[k]=v&&v.toMillis?v.toMillis():Number(v)||0}
-    return out;
-  },
-  // PDF delle SOP: salvati come testo base64 spezzato in blocchi da ~700 KB
-  // nella collezione "sopfiles" (un documento Firestore non può superare 1 MB).
-  putFile:async(fileId,b64)=>{
-    const CHUNK=700000,n=Math.ceil(b64.length/CHUNK);
-    await Promise.all(Array.from({length:n},(_,i)=>setDoc(doc(db,'sopfiles',fileId+'_'+i),{n:i,total:n,data:b64.slice(i*CHUNK,(i+1)*CHUNK)})));
-    return n;
-  },
-  getFile:async(fileId,n)=>{
-    const parts=await Promise.all(Array.from({length:n},(_,i)=>getDoc(doc(db,'sopfiles',fileId+'_'+i))));
-    return parts.map(p=>{if(!p.exists())throw new Error('PDF incompleto');return p.data().data}).join('');
-  },
-  deleteFile:async(fileId,n)=>{
-    await Promise.all(Array.from({length:n},(_,i)=>deleteDoc(doc(db,'sopfiles',fileId+'_'+i))));
-  }
-};
-
-// ===== Utenti (collezione "users") e username (collezione "usernames") =====
-// users/{uid}     -> profilo: firstName, lastName, name, email, username, role, status, createdAt
-// usernames/{USR} -> { uid }  (serve a garantire che ogni username sia unico)
-const letters=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z]/g,'').toUpperCase();
-// Username iniziale = prime 3 lettere del cognome + prime 2 del nome (es. Mario Rossi -> ROSMA)
-const baseUsername=(first,last)=>(letters(last).slice(0,3)+letters(first).slice(0,2))||'UTENTE';
-Object.assign(window.dastyDb,{
-  baseUsername,
-  getProfile:async uid=>{
-    const s=await getDoc(doc(db,'users',uid));
-    return s.exists()?{uid,...s.data()}:null;
-  },
-  // Crea il profilo (in attesa di autorizzazione) con username univoco; se è occupato aggiunge un numero.
-  createProfile:async(user,first,last)=>{
-    first=String(first).trim();last=String(last).trim();
-    const base=baseUsername(first,last);
-    for(let n=1;n<=60;n++){
-      const username=n===1?base:base+n;
-      const profile={firstName:first,lastName:last,name:(first+' '+last).trim(),email:user.email,username,role:'tutor',status:'pending'};
-      const done=await runTransaction(db,async tx=>{
-        const uref=doc(db,'usernames',username);
-        if((await tx.get(uref)).exists())return false;
-        tx.set(uref,{uid:user.uid});
-        tx.set(doc(db,'users',user.uid),{...profile,createdAt:serverTimestamp()});
-        return true;
-      });
-      if(done)return {uid:user.uid,...profile};
-    }
-    throw new Error('Impossibile generare uno username libero.');
-  },
-  listUsers:async()=>{
-    const snap=await getDocs(collection(db,'users'));
-    return snap.docs.map(d=>({uid:d.id,...d.data()}));
-  },
-  updateUser:(uid,patch)=>updateDoc(doc(db,'users',uid),patch),
-  renameUsername:async(uid,oldName,newName)=>{
-    await runTransaction(db,async tx=>{
-      const nref=doc(db,'usernames',newName);
-      if((await tx.get(nref)).exists())throw new Error('taken');
-      tx.set(nref,{uid});
-      tx.delete(doc(db,'usernames',oldName));
-      tx.update(doc(db,'users',uid),{username:newName});
-    });
-  },
-  deleteProfile:async(uid,username)=>{
-    const b=writeBatch(db);
-    b.delete(doc(db,'users',uid));
-    if(username)b.delete(doc(db,'usernames',username));
-    await b.commit();
-  },
-  // Rimuove dal documento "centro" il vecchio elenco utenti con le password (ora non serve più).
-  purgeLegacyUsers:()=>updateDoc(centroRef,{users:deleteField()})
-});
-
-window.dastyAuth={
-  user:()=>auth.currentUser,
-  onChange:cb=>onAuthStateChanged(auth,cb),
-  register:(email,pw)=>createUserWithEmailAndPassword(auth,email,pw),
-  login:(email,pw)=>signInWithEmailAndPassword(auth,email,pw),
-  google:()=>signInWithPopup(auth,new GoogleAuthProvider()),
-  reset:email=>sendPasswordResetEmail(auth,email),
-  logout:()=>signOut(auth),
-  hasPassword:()=>!!auth.currentUser&&auth.currentUser.providerData.some(p=>p.providerId==='password'),
-  changePassword:async(oldPw,newPw)=>{
-    const u=auth.currentUser;
-    await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,oldPw));
-    await updatePassword(u,newPw);
-  }
-};
-window.dispatchEvent(new Event('dasty-ready'));
-</script>
-<script>
-(()=> {
-// Icone minimal a linea singola (stroke=currentColor), usate al posto delle emoji.
-const ICONS={
-plane:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 0 1.6 1.3 1.6 3.2V18l-1.6 4-1.6-4V5.2C10.4 3.3 11 2 12 2z"/><path d="M13.6 9.5l7.6 4.8-.1 2.3-7.5-3.3"/><path d="M10.4 9.5l-7.6 4.8.1 2.3 7.5-3.3"/><path d="M21.2 14.3l.8-2.3M2.8 14.3L2 12"/><path d="M13.6 19l3.2 1.8v1l-3.2-.8M10.4 19l-3.2 1.8v1l3.2-.8"/><path d="M16.3 11.4v3.2M7.7 11.4v3.2" stroke-width="2.6"/></svg>',
-b737:'<svg viewBox="0 0 56 24" fill="currentColor"><text x="28" y="19" text-anchor="middle" font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-style="italic" font-size="22" textLength="52" lengthAdjust="spacingAndGlyphs">737</text></svg>',
-a320:'<svg viewBox="0 0 56 24" fill="currentColor"><text x="28" y="18" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="500" font-size="19" textLength="54" lengthAdjust="spacingAndGlyphs">A320</text></svg>',
-hornet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1.5l1.2 5.5v11.2l-.7 3.8h-1l-.7-3.8V7z"/><path d="M13.2 8.5l1.2 2.6M10.8 8.5l-1.2 2.6"/><path d="M14.4 11.1L21.5 16v2l-8.3-1.2M9.6 11.1L2.5 16v2l8.3-1.2"/><path d="M12.9 19.5l3.3 1.6v.9l-3.4-.5M11.1 19.5l-3.3 1.6v.9l3.4-.5"/></svg>',
-heli:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5h15M10.5 5.5v3"/><path d="M4 13.2c0-2.8 2.3-4.7 5-4.7h4.2c1.3 0 2.3 1 2.3 2.4v2.3z"/><path d="M15.5 10.6l5.5-1.4v2.6l-5.5.7"/><path d="M21 7.2v5.2"/><path d="M4 18.3h12.5M7.5 13.2v5.1M13 13.2v5.1"/><path d="M4 13.2h11.5"/></svg>',
-squad:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10.6" stroke-width="1.6"/><path transform="translate(12 12) rotate(38) scale(.72) translate(-12 -12)" fill="currentColor" stroke="none" d="M12 1.5 L12.9 6 L13.3 10 L20.8 16.6 L20.8 18.6 L13.4 17.2 L13.2 20 L15.6 21.6 L15.6 22.6 L12.8 22 L12 22.4 L11.2 22 L8.4 22.6 L8.4 21.6 L10.8 20 L10.6 17.2 L3.2 18.6 L3.2 16.6 L10.7 10 L11.1 6Z"/></svg>',
-dashboard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>',
-sop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2h7l4 4v16H7z"/><path d="M14 2v4h4M9 12h6M9 16h6M9 8h3"/></svg>',
-check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3h6v2H9z"/><path d="M8 12l2.5 2.5L16 9"/></svg>',
-lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>',
-logout:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
-user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c1.2-4 4-6 7.5-6s6.3 2 7.5 6"/></svg>'
-};
-// Le icone con scritta (737, A320) sono rettangolari: più larghe che alte.
-function ic(name,size){const h=size||18,w=(name==='b737'||name==='a320')?Math.round(h*2.33):h;return `<span class="icon" style="width:${w}px;height:${h}px">${ICONS[name]||''}</span>`}
-function simIconKey(s){return s.id==='737'?'b737':s.id==='320'?'a320':s.id==='hornet'?'hornet':s.id==='heli'?'heli':s.id==='caccia'?'squad':'plane'}
-document.querySelectorAll('[data-ic]').forEach(el=>{el.innerHTML=ICONS[el.dataset.ic]||''});
-// Link aperto cliccando il logo/nome "DASTYFLYSIM" in alto a sinistra: cambia pure questo indirizzo.
-const BRAND_LINK_URL='https://dastyflysim.it';
-// I caccia (multi-unità + Super Hornet) sono messi in fondo e resi a larghezza piena in griglia (vedi isFighterSim).
-// Solo "4 Caccia" (multi-unità) resta a larghezza piena in griglia: il Super Hornet ora è un simulatore normale.
-const defaultSims=[
-{id:'737',name:'B737 Motion',type:'Boeing 737-800',icon:'✈️',status:'ok',comment:'',check:['Accendere quadro principale','Avviare sistema motion','Avviare avionica','Verificare visual system','Verificare audio e interfono','Eseguire test completo']},
-{id:'320',name:'A320 Statico',type:'Airbus A320',icon:'✈️',status:'ok',comment:'',check:['Accendere alimentazione','Avviare avionica','Configurare visual','Verificare audio','Controllare periferiche','Eseguire test completo']},
-{id:'heli',name:'Elicottero',type:'Helicopter Simulator',icon:'🚁',status:'ok',comment:'',check:['Accendere alimentazione','Avviare cockpit','Avviare visual','Verificare comandi','Verificare audio','Eseguire test completo']},
-{id:'hornet',name:'Super Hornet',type:'F/A-18',icon:'🛩️',status:'bad',comment:'Manutenzione in corso',check:['Accendere alimentazione','Avviare avionica','Avviare visual','Verificare HOTAS','Verificare feedback','Eseguire test completo']},
-{id:'caccia',name:'4 Caccia',type:'F/A-18',icon:'🛩️',status:'ok',comment:'',fighters:[{name:'Caccia 1',status:'ok',comment:''},{name:'Caccia 2',status:'ok',comment:''},{name:'Caccia 3',status:'ok',comment:''},{name:'Caccia 4',status:'ok',comment:''}],check:['Accendere alimentazione','Avviare cockpit','Avviare visual','Verificare HOTAS','Verificare audio','Eseguire test completo']}
-];
-function isFighterSim(s){return s.id==='caccia'}
-// Ordine di visualizzazione fisso (dashboard e griglia simulatori), indipendente dall'ordine salvato su Firestore.
-const simOrder=['737','320','heli','hornet','caccia'];
-function sortedForDisplay(list){return [...list].sort((a,b)=>{let ia=simOrder.indexOf(a.id),ib=simOrder.indexOf(b.id);if(ia===-1)ia=999;if(ib===-1)ib=999;return ia-ib});}
-const sopPrefix={'737':'SOP737','320':'SOP320','caccia':'SOPCC','hornet':'SOPSH','heli':'SOPHELI','centro':'SOPCTR'};
-// Ambiti disponibili per le SOP: tutti i simulatori più "Centro" (per procedure generali della struttura, non legate a un simulatore).
-function sopScopeList(){return [...sortedForDisplay(sims).map(s=>({id:s.id,name:s.name})),{id:'centro',name:'Centro'}]}
-function prefixFor(simName){let s=sopScopeList().find(x=>x.name===simName);return s?(sopPrefix[s.id]||('SOP'+s.id.toUpperCase())):'SOP'}
-function nextSopCode(simName){let p=prefixFor(simName);let n=sops.filter(x=>x.sim===simName).length+1;return `${p}_${String(n).padStart(3,'0')}`}
-let users=[];
-const $=id=>document.getElementById(id);
-const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-// I punti della checklist sono semplici stringhe (l'azione risolutiva è stata rimossa).
-// Qui normalizziamo eventuali dati vecchi salvati su Firestore come {step,res} o [step,res].
-function normalizeCheck(check){return (check||[]).map(c=>typeof c==='string'?c:(Array.isArray(c)?c[0]:(c.step??c.azione??'')))}
-function normalizeSim(s){return {...s,check:normalizeCheck(s.check)}}
-function denormalizeSim(s){return s}
-
-let sims=[],sops=[];
-let centroLoaded=false;
-async function loadCentro(){
-  const data=await window.dastyDb.getCentro();
-  sims=(data.sims&&data.sims.length?data.sims:[]).map(normalizeSim);
-  sops=data.sops||[];
-  roles=normalizeRoles(data.roles);
-  centroLoaded=true;
-  return data;
-}
-async function save(){
-  if(currentUser&&currentUser.demo)return;
-  try{
-    await window.dastyDb.saveCentro({sims:sims.map(denormalizeSim),sops});
-  }catch(e){console.error(e);alert('Errore nel salvataggio su Firestore.');}
-}
-let currentUser=null;
-function info(st){return st==='ok'?['var(--green)','Funzionante']:st==='warn'?['var(--yellow)','Guasto / Segnalato']:['var(--red)','Non funzionante']}
-// ===== Ruoli e permessi =====
-const PERMS=[
- {k:'simStatus',short:'Stato simulatori',label:'Cambiare lo stato dei simulatori',hint:'Senza questo permesso può solo segnalare un guasto (stato giallo).'},
- {k:'sopAdd',short:'Aggiungere SOP',label:'Aggiungere SOP (testo e PDF)'},
- {k:'sopEdit',short:'Modificare SOP',label:'Modificare le SOP esistenti'},
- {k:'sopDelete',short:'Eliminare SOP',label:'Eliminare SOP'},
- {k:'checklistEdit',short:'Modificare checklist',label:'Modificare le checklist (punti e PDF)'}
-];
-const allPerms=()=>Object.fromEntries(PERMS.map(p=>[p.k,true]));
-const defaultRoles=()=>[
- {id:'tutor',name:'Tutor',builtin:true,perms:{}},
- {id:'supervisor',name:'Supervisor',perms:allPerms()},
- {id:'admin',name:'Amministratore',builtin:true,perms:allPerms()}
-];
-let roles=defaultRoles();
-function normalizeRoles(saved){
-  let list=Array.isArray(saved)?saved.map(r=>({...r,perms:{...(r.perms||{})}})):[];
-  // Supervisor si ripristina solo se i ruoli non sono mai stati salvati: dopo, si può eliminare come gli altri.
-  defaultRoles().forEach((d,i)=>{if(!list.find(r=>r.id===d.id)&&(d.id!=='supervisor'||!list.length))list.splice(Math.min(i,list.length),0,d)});
-  // "builtin" = non eliminabile (solo Tutor, ruolo predefinito dei nuovi iscritti, e Amministratore).
-  list.forEach(r=>{if(['tutor','admin'].includes(r.id))r.builtin=true;else delete r.builtin});
-  const admin=list.find(r=>r.id==='admin');admin.perms=allPerms();admin.name='Amministratore';
-  return [...list.filter(r=>r.id!=='admin'),admin];
-}
-function roleLabel(r){if(r==='demo')return 'Demo';const x=roles.find(y=>y.id===r);return x?x.name:(r||'—')}
-function can(perm){
-  if(!currentUser)return false;
-  if(currentUser.role==='admin')return true;
-  const r=roles.find(x=>x.id===currentUser.role);
-  return !!(r&&r.perms&&r.perms[perm]);
-}
-const ROLE_COLORS=['#d81324','#c8790b','#e0a800','#178a53','#1a4080','#6338a8','#d6336c','#495057'];
-const validColor=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
-function roleBadge(id){
-  const r=roles.find(x=>x.id===id);
-  if(r&&validColor(r.color))return `<span class="badge" style="background:${r.color}22;color:${r.color};box-shadow:inset 0 0 0 1px ${r.color}55">${esc(r.name)}</span>`;
-  return `<span class="badge ${esc(id)}">${esc(roleLabel(id))}</span>`;
-}
-function roleOptions(sel){return roles.map(r=>`<option value="${esc(r.id)}" ${r.id===sel?'selected':''}>${esc(r.name)}</option>`).join('')}
-async function saveRoles(){
-  if(currentUser&&currentUser.demo)return;
-  try{await window.dastyDb.saveCentro({roles});}
-  catch(e){console.error(e);alert('Errore nel salvataggio su Firestore.');throw e}
-}
-const sortState={users:{key:null,dir:1},roles:{key:'level',dir:1}};
-const cmp=(x,y)=>typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'it',{sensitivity:'base'});
-function sortedUsers(){
-  const st=sortState.users,lvl=id=>{const i=roles.findIndex(r=>r.id===id);return i<0?999:i};
-  const rows=users.map((u,i)=>({u,i}));
-  if(!st.key)return rows.sort((a,b)=>(b.u.status==='pending')-(a.u.status==='pending'));
-  const val=({u})=>st.key==='role'?lvl(u.role):String(u[st.key]||'');
-  return rows.sort((a,b)=>cmp(val(a),val(b))*st.dir||cmp(a.u.code,b.u.code));
-}
-function sortedRoles(){
-  const st=sortState.roles;
-  const rows=roles.map((r,i)=>({r,i}));
-  const val=({r,i})=>st.key==='name'?r.name:st.key==='count'?users.filter(u=>u.role===r.id).length:i;
-  return rows.sort((a,b)=>cmp(val(a),val(b))*st.dir||a.i-b.i);
-}
-function updateSortArrows(){
-  document.querySelectorAll('th[data-sort]').forEach(th=>{
-    const st=sortState[th.dataset.table],on=st.key===th.dataset.sort;
-    th.querySelector('.arr').textContent=on?(st.dir===1?'▲':'▼'):'';
-  });
-}
-document.addEventListener('click',e=>{
-  const th=e.target.closest('th[data-sort]');if(!th)return;
-  const st=sortState[th.dataset.table],k=th.dataset.sort;
-  if(st.key===k)st.dir=-st.dir;else{st.key=k;st.dir=1}
-  render();
-});
-// ===== Presenza online =====
-let presence={},hbTimer=null,presTimer=null;
-const ONLINE_MS=150000;
-const presKey=c=>'u_'+String(c).toLowerCase().replace(/[^a-z0-9_]/g,'_');
-function paintPresence(){
-  const now=Date.now();
-  document.querySelectorAll('.pslot').forEach(el=>{
-    const t=presence[presKey(el.dataset.code)]||0;
-    const on=el.dataset.code===String(currentUser&&currentUser.code).toLowerCase()||(now-t<ONLINE_MS&&t>0);
-    el.innerHTML=on?'<i class="online-dot" title="Online"></i>':'';
-  });
-}
-async function refreshPresence(){
-  if(!currentUser||currentUser.role!=='admin'||document.hidden)return;
-  try{presence=await window.dastyDb.getPresence();paintPresence()}catch(e){console.error(e)}
-}
-function beat(){
-  if(!currentUser||currentUser.demo||document.hidden)return;
-  window.dastyDb.touch(presKey(currentUser.code)).catch(e=>console.error(e));
-}
-function startHeartbeat(){
-  clearInterval(hbTimer);clearInterval(presTimer);
-  beat();hbTimer=setInterval(beat,60000);
-  if(currentUser.role==='admin'){refreshPresence();presTimer=setInterval(()=>{if(!$('utentiPage').classList.contains('hidden'))refreshPresence()},30000)}
-}
-function stopHeartbeat(){
-  clearInterval(hbTimer);clearInterval(presTimer);hbTimer=presTimer=null;
-  if(currentUser&&!currentUser.demo)window.dastyDb.touch(presKey(currentUser.code),true).catch(()=>{});
-}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){beat();refreshPresence()}});
-// ===== Gestione utenti (solo admin) =====
-const STATUS_LABEL={pending:'In attesa',active:'Attivo',suspended:'Sospeso',rejected:'Rifiutato'};
-function statusBadge(st){
-  const c={pending:'#c8790b',active:'#178a53',suspended:'#d81324',rejected:'#868faa'}[st]||'#868faa';
-  return `<span class="badge" style="background:${c}22;color:${c};box-shadow:inset 0 0 0 1px ${c}55">${esc(STATUS_LABEL[st]||st||'—')}</span>`;
-}
-function userRow(u,i){
-  const self=u.uid===currentUser.uid;
-  let acts='';
-  if(!self&&u.status==='pending')acts+=`<button class="btn small primary approveUser" data-i="${i}">Autorizza</button> <button class="btn small danger rejectUser" data-i="${i}">Rifiuta</button> `;
-  if(!self&&u.status==='active')acts+=`<button class="btn small suspendUser" data-i="${i}">Sospendi</button> `;
-  if(!self&&(u.status==='suspended'||u.status==='rejected'))acts+=`<button class="btn small reactivateUser" data-i="${i}">Riattiva</button> `;
-  acts+=`<button class="btn small editUser" data-i="${i}">Modifica</button>`;
-  if(!self)acts+=` <button class="btn small danger deleteUser" data-i="${i}">Elimina</button>`;
-  return `<tr><td><b>${esc(u.code)}</b><span class="pslot" data-code="${esc(String(u.code).toLowerCase())}"></span></td><td>${esc(u.name)}</td><td>${esc(u.email||'')}</td><td>${roleBadge(u.role)}</td><td>${statusBadge(u.status)}</td><td>${acts}</td></tr>`;
-}
-async function loadUsers(){
-  users=(await window.dastyDb.listUsers()).map(u=>({...u,code:u.username}));
-}
-async function setUserStatus(u,status,role){
-  try{
-    const patch={status};if(role)patch.role=role;
-    await window.dastyDb.updateUser(u.uid,patch);
-    Object.assign(u,patch);closeModal();render();
-  }catch(err){console.error(err);alert('Errore nel salvataggio.')}
-}
-function renderRoles(){
-  if(!$('rolesTable'))return;
-  const byLevel=sortState.roles.key==='level'&&sortState.roles.dir===1;
-  $('rolesTable').innerHTML=sortedRoles().map(({r,i})=>{
-    const n=users.filter(u=>u.role===r.id).length;
-    const on=PERMS.filter(p=>r.perms&&r.perms[p.k]);
-    const chips=r.id==='admin'?'<span class="permchip">Tutti i poteri + gestione accessi e ruoli</span>':on.length?on.map(p=>`<span class="permchip">${esc(p.short)}</span>`).join(''):'<span class="muted">Solo consultazione e segnalazione guasti</span>';
-    const last=roles.length-2; // ultimo ruolo non-admin
-    const acts=r.id==='admin'?'<span class="muted">Fisso</span>':`<button class="btn small roleUp" data-i="${i}" ${i===0||!byLevel?'disabled':''} title="${byLevel?'Alza livello':'Ordina per Livello per spostare i ruoli'}">↑</button> <button class="btn small roleDown" data-i="${i}" ${i>=last||!byLevel?'disabled':''} title="${byLevel?'Abbassa livello':'Ordina per Livello per spostare i ruoli'}">↓</button> <button class="btn small editRole" data-i="${i}">Modifica</button>${r.builtin?'':` <button class="btn small danger deleteRole" data-i="${i}">Elimina</button>`}`;
-    return `<tr><td>${i+1}</td><td>${roleBadge(r.id)}</td><td><div class="permchips">${chips}</div></td><td>${n}</td><td>${acts}</td></tr>`;
-  }).join('');
-}
-function openRoleEditor(idx){
-  const r=idx==null?{id:'',name:'',perms:{}}:roles[idx];
-  openModal(`<h3>${idx==null?'Nuovo ruolo':'Modifica ruolo'}</h3>${r.id==='admin'?`<div class="muted" style="margin-bottom:10px">Ruolo fisso: nome e poteri non si cambiano.</div>`:`${r.id==='tutor'?`<div class="muted" style="margin-bottom:10px">Ruolo predefinito dei nuovi iscritti: puoi rinominarlo e cambiarne i permessi, ma non eliminarlo.</div>`:''}<label class="label">Nome del ruolo</label><input id="roleName" value="${esc(r.name)}" placeholder="Es. Responsabile istruttori">`}<label class="label" style="margin-top:14px">Cosa può fare</label>${PERMS.map(p=>`<label class="permrow"><input type="checkbox" class="rolePerm" data-k="${p.k}" ${r.perms&&r.perms[p.k]?'checked':''}><span><b>${esc(p.label)}</b>${p.hint?`<small>${esc(p.hint)}</small>`:''}</span></label>`).join('')}<label class="label" style="margin-top:14px">Colore</label><div class="swatches"><input id="roleColor" type="color" class="colorpick" value="${validColor(r.color)?r.color:'#1a4080'}">${ROLE_COLORS.map(c=>`<button type="button" class="swatch" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div><div class="notice" style="margin-top:12px">Gestione accessi e ruoli resta riservata all'Amministratore.</div><div class="actions"><button id="saveRole" class="btn primary">Salva ruolo</button><button id="closeModal" class="btn">Annulla</button></div>`);
-  document.querySelectorAll('.swatch').forEach(b=>b.onclick=()=>{$('roleColor').value=b.dataset.c});
-  $('saveRole').onclick=async()=>{
-    const perms={};document.querySelectorAll('.rolePerm').forEach(c=>{if(c.checked)perms[c.dataset.k]=true});
-    if(idx==null){
-      const name=$('roleName').value.trim();
-      if(!name){alert('Dai un nome al ruolo.');return}
-      if(roles.some(x=>x.name.toLowerCase()===name.toLowerCase())){alert('Esiste già un ruolo con questo nome.');return}
-      roles.splice(roles.length-1,0,{id:'r'+Date.now().toString(36),name,perms,color:$('roleColor').value});
-    }else{
-      if(r.id!=='admin'){
-        const name=$('roleName').value.trim();
-        if(!name){alert('Dai un nome al ruolo.');return}
-        if(roles.some((x,j)=>j!==idx&&x.name.toLowerCase()===name.toLowerCase())){alert('Esiste già un ruolo con questo nome.');return}
-        r.name=name;
-      }
-      r.perms=perms;r.color=$('roleColor').value;
-    }
-    try{await saveRoles();closeModal();render()}catch(e){}
-  };
-}
-const isDemo=()=>!!(currentUser&&currentUser.demo);
-function simCard(s){
-let [c,l]=info(s.status);
-let fighters=s.id==='caccia'?`<div class="caccia-grid">${s.fighters.map((f,i)=>{let [fc,fl]=info(f.status);return `<div class="caccia-item"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(f.name)}</b><span class="status" style="color:${fc}"><i class="dot" style="background:${fc}"></i>${fl}</span></div>${f.comment?`<div class="note">${esc(f.comment)}</div>`:''}<div class="actions">${isDemo()?'':!can('simStatus')?`<button class="btn small reportCaccia" data-id="${s.id}" data-fighter="${i}">Segnala</button>`:`<button class="btn small changeCaccia" data-id="${s.id}" data-fighter="${i}">Modifica stato</button>`}</div></div>`}).join('')}</div>`:'';
-return `<article class="card"${isFighterSim(s)?' style="grid-column:1/-1"':''}><div class="simtop"><div><div class="simname-row">${ic(simIconKey(s),25)}<div class="simname">${esc(s.name)}</div></div><div class="type">${esc(s.type)}</div></div><div class="status" style="color:${c}"><i class="dot" style="background:${c}"></i>${l}</div></div>
-${fighters}${s.comment?`<div class="note"><b>Nota:</b> ${esc(s.comment)}</div>`:''}
-<div class="actions"><button class="btn details" data-id="${s.id}">Dettagli</button>${s.id!=='caccia'&&!isDemo()?(!can('simStatus')?`<button class="btn report" data-id="${s.id}">Segnala guasto</button>`:`<button class="btn change" data-id="${s.id}">Modifica stato</button>`):''}</div></article>`;
-}
-function render(){
-$('roleLabel').textContent=roleLabel(currentUser.role)+' · '+(currentUser.name||currentUser.code);
-$('usersNav').classList.toggle('hidden',currentUser.role!=='admin');
-$('newSop').classList.toggle('hidden',!can('sopAdd'));
-$('editChecklist').classList.toggle('hidden',!can('checklistEdit'));
-$('stats').innerHTML=sims.map(s=>`<div class="stat"><small>${esc(s.name)}</small><b style="color:${info(s.status)[0]}">${info(s.status)[1]}</b></div>`).join('');
-$('simGrid').innerHTML=sortedForDisplay(sims).map(simCard).join('');
-if($('sopFilterSim')&&!$('sopFilterSim').dataset.filled){$('sopFilterSim').insertAdjacentHTML('beforeend',sopScopeList().map(s=>`<option value="${esc(s.name)}">${esc(s.name)}</option>`).join(''));$('sopFilterSim').dataset.filled='1'}
-renderSopList();
-$('checkList').innerHTML=sims.map(s=>`<button class="card" style="text-align:left" data-check="${s.id}"><div class="simname-row">${ic(simIconKey(s),22)}<b>${esc(s.name)}</b></div><div class="muted" style="margin-top:5px">Checklist di accensione${s.checkPdf?'<span class="pdfbadge">PDF</span>':''}${s.check.length?' · '+s.check.length+' punti':''}</div></button>`).join('');
-if(currentUser.role==='admin'){renderRoles();updateSortArrows();}
-if(currentUser.role==='admin'){$('usersTable').innerHTML=sortedUsers().map(({u,i})=>userRow(u,i)).join('');const pend=users.filter(u=>u.status==='pending').length;$('usersNav').lastElementChild.textContent='Accessi'+(pend?` (${pend})`:'');}
-paintPresence();
-$('accName').textContent=currentUser.name||'—';
-$('accCode').textContent=currentUser.code;
-$('accEmail').textContent=currentUser.email||'—';
-$('demoBanner').classList.toggle('hidden',!isDemo());
-const canPw=!isDemo()&&window.dastyAuth.hasPassword();
-$('cpBox').classList.toggle('hidden',!canPw);
-$('cpNote').classList.toggle('hidden',isDemo()||canPw);
-$('accRole').innerHTML=roleBadge(currentUser.role);
-}
-function renderSopList(){
-if(!$('sopList'))return;
-let simF=$('sopFilterSim')?$('sopFilterSim').value:'';
-let kw=$('sopFilterText')?$('sopFilterText').value.trim().toLowerCase():'';
-let list=sops.map((x,i)=>({...x,_i:i}))
-  .filter(x=>!simF||x.sim===simF)
-  .filter(x=>!kw||(x.title||'').toLowerCase().includes(kw)||(x.code||'').toLowerCase().includes(kw)||(x.text||'').toLowerCase().includes(kw)||(x.pdf&&x.pdf.name||'').toLowerCase().includes(kw))
-  .sort((a,b)=>(a.sim||'').localeCompare(b.sim||'')||(a.code||'').localeCompare(b.code||''));
-let canEdit=can('sopEdit'),canDel=can('sopDelete');
-$('sopList').innerHTML=list.length?list.map(x=>`<article class="card"><div class="sop"><div><div class="simname-row">${ic('sop',18)}<b>${x.code?`<span class="muted">${esc(x.code)}</span> · `:''}${esc(x.title)}</b>${x.pdf?'<span class="pdfbadge">PDF</span>':''}</div><div class="muted">${esc(x.sim)} · Versione ${esc(x.version)}</div></div><div class="actions" style="margin-top:0"><button class="btn small viewSop" data-i="${x._i}">Apri</button>${canEdit?`<button class="btn small editSop" data-i="${x._i}">Modifica</button>`:''}${canDel?`<button class="btn small danger deleteSop" data-i="${x._i}">Elimina</button>`:''}</div></div><div class="sopbody hidden" id="sopbody${x._i}">${esc(x.text)}</div></article>`).join(''):'<p class="muted">Nessuna SOP trovata.</p>';
-}
-const pageTitles={dashboard:'Dashboard',sop:'SOP',checklist:'Checklist di accensione',utenti:'Gestione accessi',account:'Il mio account'};
-function page(p){['dashboard','sop','checklist','utenti','account'].forEach(x=>$(`${x}Page`).classList.toggle('hidden',x!==p));document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));if($('pageTitle'))$('pageTitle').textContent=pageTitles[p]||'';if(p==='utenti')refreshPresence()}
-let pdfBlobUrl=null;
-function openModal(html){$('modalContent').classList.remove('wide');$('modalContent').innerHTML=html;$('modal').classList.remove('hidden')}
-function closeModal(){$('modal').classList.add('hidden');if(pdfBlobUrl){URL.revokeObjectURL(pdfBlobUrl);pdfBlobUrl=null}}
-const MAX_PDF=4*1024*1024;
-function fileToBase64(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(r.error);r.readAsDataURL(file)})}
-// Valida e carica un PDF su Firestore; restituisce i metadati da salvare dentro la SOP.
-async function uploadPdf(file){
-  if(file.type!=='application/pdf'&&!/\.pdf$/i.test(file.name))throw new Error('Il file deve essere un PDF.');
-  if(file.size>MAX_PDF)throw new Error('Il PDF supera i 4 MB. Comprimilo e riprova.');
-  const id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  const chunks=await window.dastyDb.putFile(id,await fileToBase64(file));
-  return {id,name:file.name,size:file.size,chunks};
-}
-async function deletePdfQuiet(pdf){if(!pdf)return;try{await window.dastyDb.deleteFile(pdf.id,pdf.chunks)}catch(e){console.error(e)}}
-async function openSopPdf(x){
-  openModal(`<h3>${esc(x.title)}</h3><p class="muted">Caricamento PDF…</p>`);
-  $('modalContent').classList.add('wide');
-  try{
-    const bin=atob(await window.dastyDb.getFile(x.pdf.id,x.pdf.chunks));
-    const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
-    pdfBlobUrl=URL.createObjectURL(new Blob([arr],{type:'application/pdf'}));
-    $('modalContent').innerHTML=`<h3 class="simname-row">${ic('sop',22)}${x.code?esc(x.code)+' · ':''}${esc(x.title)}</h3><div class="muted">${esc(x.sim)} · Versione ${esc(x.version)} · ${esc(x.pdf.name)}</div>
-<iframe class="pdfframe" src="${pdfBlobUrl}" title="${esc(x.title)}"></iframe>
-<div class="actions"><a class="btn small" href="${pdfBlobUrl}" target="_blank" rel="noopener" style="text-decoration:none">Apri in nuova scheda</a><a class="btn small" href="${pdfBlobUrl}" download="${esc(x.pdf.name)}" style="text-decoration:none">Scarica</a><button id="closeModal" class="btn small">Chiudi</button></div>
-${x.text?`<div class="sopbody">${esc(x.text)}</div>`:''}`;
-  }catch(err){
-    console.error(err);
-    $('modalContent').innerHTML=`<h3>${esc(x.title)}</h3><p class="muted" style="color:var(--red)">Impossibile caricare il PDF.</p>${x.text?`<div class="sopbody">${esc(x.text)}</div>`:''}<button id="closeModal" class="btn" style="margin-top:14px">Chiudi</button>`;
-  }
-}
-// ===== Accesso, registrazione, DEMO =====
-const showErrBox=t=>{$('loginInfo').classList.add('hidden');if(t){$('loginError').textContent=t;$('loginError').classList.remove('hidden')}else $('loginError').classList.add('hidden')};
-const showInfoBox=t=>{$('loginError').classList.add('hidden');$('loginInfo').textContent=t;$('loginInfo').classList.remove('hidden')};
-function authMsg(err){
-  switch(err&&err.code){
-    case 'auth/invalid-credential':case 'auth/wrong-password':case 'auth/user-not-found':case 'auth/invalid-login-credentials':return 'Email o password non validi.';
-    case 'auth/email-already-in-use':return 'Esiste già un account con questa email.';
-    case 'auth/weak-password':return 'Password troppo corta (minimo 6 caratteri).';
-    case 'auth/invalid-email':return 'Indirizzo email non valido.';
-    case 'auth/too-many-requests':return 'Troppi tentativi: riprova tra qualche minuto.';
-    case 'auth/network-request-failed':return 'Connessione assente o instabile.';
-    case 'auth/unauthorized-domain':return 'Dominio non autorizzato: aggiungilo in Firebase → Authentication → Impostazioni → Domini autorizzati.';
-    case 'auth/operation-not-allowed':return 'Metodo di accesso non abilitato in Firebase Authentication.';
-    case 'auth/popup-closed-by-user':case 'auth/cancelled-popup-request':return '';
-    default:return 'Errore: '+((err&&(err.code||err.message))||'sconosciuto');
-  }
-}
-function showLogin(){$('app').classList.add('hidden');$('gate').classList.add('hidden');$('login').classList.remove('hidden')}
-function showGate(html){$('app').classList.add('hidden');$('login').classList.add('hidden');$('gateBody').innerHTML=html;$('gate').classList.remove('hidden')}
-const gateOutBtn='<button id="gateOut" class="btn" style="margin-top:10px;width:100%">Esci</button>';
-function wireGateOut(){$('gateOut').onclick=()=>window.dastyAuth.logout()}
-
-function showCompleteGate(fbUser){
-  const parts=String(fbUser.displayName||'').trim().split(/\s+/).filter(Boolean);
-  const first=parts[0]||'',last=parts.slice(1).join(' ');
-  showGate(`<h3 style="margin:0 0 8px">Completa il profilo</h3><p class="muted">Indica nome e cognome: servono per creare il tuo username. Poi un amministratore dovrà autorizzare l'accesso.</p><form id="completeForm"><div class="two"><input id="cFirst" required placeholder="Nome" value="${esc(first)}"><input id="cLast" required placeholder="Cognome" value="${esc(last)}"></div><div id="cHint" class="muted"></div><div id="completeError" class="muted hidden" style="color:var(--red)"></div><button class="btn primary">Invia richiesta di accesso</button></form>${gateOutBtn}`);
-  wireGateOut();
-  const hint=()=>{$('cHint').textContent=$('cFirst').value&&$('cLast').value?'Username: '+window.dastyDb.baseUsername($('cFirst').value,$('cLast').value)+' (se già in uso verrà aggiunto un numero)':''};
-  $('cFirst').oninput=$('cLast').oninput=hint;hint();
-  $('completeForm').onsubmit=async e=>{
-    e.preventDefault();
-    try{await window.dastyDb.createProfile(fbUser,$('cFirst').value,$('cLast').value);handleAuthUser(window.dastyAuth.user())}
-    catch(err){console.error(err);$('completeError').textContent='Impossibile creare il profilo. Riprova.';$('completeError').classList.remove('hidden')}
-  };
-}
-function showStatusGate(prof){
-  const msg={
-    pending:`<h3 style="margin:0 0 8px">Registrazione in attesa</h3><p class="muted">Ciao <b>${esc(prof.name)}</b>, il tuo account (username <b>${esc(prof.username)}</b>) è stato creato ma deve essere autorizzato da un amministratore prima di poter usare il gestionale.</p><button id="gateRetry" class="btn primary" style="width:100%">Ricontrolla</button>`,
-    suspended:`<h3 style="margin:0 0 8px">Account sospeso</h3><p class="muted">Il tuo account è stato sospeso. Contatta un amministratore.</p>`,
-    rejected:`<h3 style="margin:0 0 8px">Registrazione non approvata</h3><p class="muted">La tua richiesta di accesso non è stata approvata. Contatta un amministratore.</p>`
-  }[prof.status]||`<h3 style="margin:0 0 8px">Account non attivo</h3><p class="muted">Contatta un amministratore.</p>`;
-  showGate(msg+gateOutBtn);wireGateOut();
-  if($('gateRetry'))$('gateRetry').onclick=()=>handleAuthUser(window.dastyAuth.user());
-}
-
-let authBusy=false;
-async function handleAuthUser(fbUser){
-  if(authBusy)return;
-  if(!fbUser){currentUser=null;showLogin();return}
-  try{
-    const prof=await window.dastyDb.getProfile(fbUser.uid);
-    if(!prof){showCompleteGate(fbUser);return}
-    if(prof.status!=='active'){showStatusGate(prof);return}
-    currentUser={uid:fbUser.uid,code:prof.username,name:prof.name,email:prof.email,role:prof.role,status:prof.status};
-    const data=await loadCentro();
-    if(currentUser.role==='admin'){
-      await loadUsers();
-      if(data.users)window.dastyDb.purgeLegacyUsers().catch(console.error);
-    }
-    await afterLogin();
-  }catch(err){
-    console.error(err);
-    currentUser=null;
-    showLogin();
-    showErrBox(err&&err.code==='permission-denied'?'Accesso negato dalle regole di sicurezza: controlla di aver pubblicato firestore.rules.':'Impossibile completare l\'accesso. Riprova.');
-    try{await window.dastyAuth.logout()}catch(e){}
-  }
-}
-
-$('loginForm').addEventListener('submit',async e=>{
-  e.preventDefault();showErrBox('');
-  try{await window.dastyAuth.login($('loginEmail').value.trim(),$('password').value)}
-  catch(err){console.error(err);showErrBox(authMsg(err))}
-});
-$('forgotBtn').addEventListener('click',async()=>{
-  const email=$('loginEmail').value.trim();
-  if(!email){showErrBox('Scrivi prima la tua email nel campo qui sopra.');return}
-  try{await window.dastyAuth.reset(email);showInfoBox('Se l\'indirizzo è registrato, riceverai una email per reimpostare la password.')}
-  catch(err){console.error(err);showErrBox(authMsg(err))}
-});
-$('googleBtn').addEventListener('click',async()=>{
-  showErrBox('');
-  try{await window.dastyAuth.google()}catch(err){console.error(err);showErrBox(authMsg(err))}
-});
-$('toggleReg').addEventListener('click',()=>{
-  const reg=$('registerForm').classList.contains('hidden');
-  $('registerForm').classList.toggle('hidden',!reg);$('loginForm').classList.toggle('hidden',reg);
-  $('toggleReg').textContent=reg?'Hai già un account? Accedi':'Non hai un account? Registrati';
-  showErrBox('');
-});
-const regHint=()=>{$('regHint').textContent=$('regFirst').value&&$('regLast').value?'Il tuo username sarà '+window.dastyDb.baseUsername($('regFirst').value,$('regLast').value)+' (se già in uso verrà aggiunto un numero).':''};
-$('regFirst').addEventListener('input',regHint);$('regLast').addEventListener('input',regHint);
-$('registerForm').addEventListener('submit',async e=>{
-  e.preventDefault();showErrBox('');
-  if($('regPass').value!==$('regPass2').value){showErrBox('Le due password non coincidono.');return}
-  authBusy=true;
-  try{
-    const cred=await window.dastyAuth.register($('regEmail').value.trim(),$('regPass').value);
-    await window.dastyDb.createProfile(cred.user,$('regFirst').value,$('regLast').value);
-  }catch(err){console.error(err);showErrBox(authMsg(err))}
-  finally{authBusy=false}
-  if(window.dastyAuth.user())handleAuthUser(window.dastyAuth.user());
-});
-
-// Profilo DEMO: nessun login, dati di esempio solo in memoria, niente scritture su Firebase.
-function enterDemo(){
-  const demoSops=[
-    {code:'SOP737_001',title:'Esempio — Accensione simulatore 737',sim:'B737 Motion',text:'Procedura dimostrativa.\n1) Accendere il quadro principale.\n2) Avviare il sistema motion.\n3) Verificare visual e audio.\n4) Eseguire il test completo.',version:'1.0'},
-    {code:'SOP320_001',title:'Esempio — Briefing passeggeri A320',sim:'A320 Statico',text:'Contenuto dimostrativo: nelle SOP reali puoi allegare un PDF e una nota.',version:'1.0'},
-    {code:'SOP_001',title:'Esempio — Chiusura del centro',sim:'Centro',text:'Spegnere i simulatori, verificare le periferiche e chiudere le alimentazioni.',version:'1.0'}
-  ];
-  currentUser={uid:null,code:'DEMO',name:'Profilo DEMO',role:'demo',demo:true};
-  sims=JSON.parse(JSON.stringify(defaultSims)).map(normalizeSim);
-  sops=demoSops;users=[];roles=defaultRoles();
-  afterLogin();
-}
-$('demoBtn').addEventListener('click',enterDemo);
-
-$('brandLink').addEventListener('click',()=>window.open(BRAND_LINK_URL,'_blank'));
-$('logout').addEventListener('click',async()=>{
-  const demo=isDemo();
-  clearInterval(hbTimer);clearInterval(presTimer);hbTimer=presTimer=null;
-  if(!demo&&currentUser){try{await window.dastyDb.touch(presKey(currentUser.code),true)}catch(e){}}
-  currentUser=null;sims=[];sops=[];users=[];
-  $('password').value='';page('dashboard');
-  if(demo){showLogin()}else{try{await window.dastyAuth.logout()}catch(e){console.error(e)}showLogin()}
-});
-$('cpForm').addEventListener('submit',e=>{
-  e.preventDefault();
-  (async()=>{
-    const oldP=$('cpOld').value,n1=$('cpNew1').value,n2=$('cpNew2').value;
-    $('cpOk').classList.add('hidden');
-    const showErr=t=>{$('cpError').textContent=t;$('cpError').classList.remove('hidden')};
-    $('cpError').classList.add('hidden');
-    if(isDemo())return;
-    if(!n1||n1.length<6){showErr('La nuova password deve avere almeno 6 caratteri.');return}
-    if(n1!==n2){showErr('Le due nuove password non coincidono.');return}
-    try{
-      await window.dastyAuth.changePassword(oldP,n1);
-      $('cpForm').reset();$('cpOk').classList.remove('hidden');
-    }catch(err){
-      console.error(err);
-      showErr(['auth/wrong-password','auth/invalid-credential'].includes(err.code)?'La password attuale non è corretta.':authMsg(err));
-    }
-  })();
-});
-document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>page(b.dataset.page)));
-$('newSop').addEventListener('click',()=>{if(!can('sopAdd'))return;$('sopForm').classList.remove('hidden');$('sopSim').innerHTML=sopScopeList().map(s=>`<option>${esc(s.name)}</option>`).join('')});
-$('cancelSop').addEventListener('click',()=>$('sopForm').classList.add('hidden'));
-$('sopFilterSim').addEventListener('change',renderSopList);
-$('sopFilterText').addEventListener('input',renderSopList);
-$('sopForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const sim=$('sopSim').value,text=$('sopText').value.trim(),file=$('sopFile').files[0],btn=$('sopSubmit');
-  if(!file&&!text){alert('Allega un PDF oppure scrivi il testo della SOP.');return}
-  btn.disabled=true;const label=btn.textContent;btn.textContent=file?'Caricamento PDF…':'Salvataggio…';
-  try{
-    const pdf=file?await uploadPdf(file):null;
-    const sop={code:nextSopCode(sim),title:$('sopTitle').value.trim(),sim,text,version:'1.0'};
-    if(pdf)sop.pdf=pdf;
-    sops.push(sop);
-    $('sopTitle').value='';$('sopText').value='';$('sopFile').value='';$('sopForm').classList.add('hidden');
-    await save();render();
-  }catch(err){console.error(err);alert(err.message||'Errore nel caricamento del PDF.')}
-  finally{btn.disabled=false;btn.textContent=label}
-});
-$('editChecklist').addEventListener('click',()=>{if(!can('checklistEdit'))return;openModal(`<h3>Modifica checklist</h3><p class="muted">Seleziona un simulatore per modificare i punti e le azioni risolutive.</p><select id="editCheckSim">${sims.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><div class="actions"><button id="openEditCheck" class="btn primary">Apri</button><button id="closeModal" class="btn">Annulla</button></div>`)});
-$('refreshUsers').addEventListener('click',()=>{if(currentUser.role!=='admin')return;loadUsers().then(render).catch(err=>{console.error(err);alert('Impossibile aggiornare l\'elenco utenti.')})});
-document.addEventListener('click',e=>{
-let b=e.target.closest('button');if(!b)return;
-if(b.dataset.pageOpen){page(b.dataset.pageOpen);return}
-if(b.id==='newRole'){if(currentUser.role==='admin')openRoleEditor(null);return}
-if(b.classList.contains('editRole')){if(currentUser.role==='admin')openRoleEditor(+b.dataset.i);return}
-if(b.classList.contains('roleUp')||b.classList.contains('roleDown')){
-  if(currentUser.role!=='admin')return;
-  const i=+b.dataset.i,j=b.classList.contains('roleUp')?i-1:i+1;
-  if(j<0||j>=roles.length-1)return;
-  [roles[i],roles[j]]=[roles[j],roles[i]];
-  saveRoles().then(render).catch(()=>{});
-  return;
-}
-if(b.classList.contains('deleteRole')){
-  if(currentUser.role!=='admin')return;
-  const r=roles[+b.dataset.i];
-  if(!r||r.builtin)return;
-  const n=users.filter(u=>u.role===r.id).length;
-  if(n){alert(`Il ruolo "${r.name}" è assegnato a ${n} utent${n===1?'e':'i'}. Cambia prima il loro ruolo.`);return}
-  if(confirm(`Eliminare il ruolo "${r.name}"?`)){roles.splice(+b.dataset.i,1);saveRoles().then(render).catch(()=>{})}
-  return;
-}
-if(b.id==='openEditCheck'){let s=sims.find(x=>x.id===$('editCheckSim').value);openChecklistEditor(s);return}
-if(b.classList.contains('approveUser')){
-  if(currentUser.role!=='admin')return;
-  const u=users[+b.dataset.i];if(!u)return;
-  openModal(`<h3>Autorizza ${esc(u.name)}</h3><div class="muted" style="margin-bottom:10px">${esc(u.email||'')} · ${esc(u.code)}</div><label class="label">Ruolo da assegnare</label><select id="uRole">${roleOptions('tutor')}</select><div class="actions"><button id="confirmApprove" class="btn primary">Autorizza</button><button id="closeModal" class="btn">Annulla</button></div>`);
-  $('confirmApprove').onclick=()=>setUserStatus(u,'active',$('uRole').value);
-  return;
-}
-if(b.classList.contains('rejectUser')){
-  if(currentUser.role!=='admin')return;
-  const u=users[+b.dataset.i];if(u&&confirm(`Rifiutare la registrazione di ${u.name}?`))setUserStatus(u,'rejected');
-  return;
-}
-if(b.classList.contains('suspendUser')){
-  if(currentUser.role!=='admin')return;
-  const u=users[+b.dataset.i];if(u&&confirm(`Sospendere l'account di ${u.name}?`))setUserStatus(u,'suspended');
-  return;
-}
-if(b.classList.contains('reactivateUser')){
-  if(currentUser.role!=='admin')return;
-  const u=users[+b.dataset.i];if(u)setUserStatus(u,'active');
-  return;
-}
-if(b.classList.contains('editUser')){
-  if(currentUser.role!=='admin')return;
-  const u=users[+b.dataset.i];if(!u)return;
-  const self=u.uid===currentUser.uid;
-  openModal(`<h3>Modifica utente</h3><div class="muted" style="margin-bottom:10px">${esc(u.email||'')}</div><label class="label">Nome visualizzato</label><input id="uName" value="${esc(u.name)}">${self?'':`<label class="label" style="margin-top:12px">Ruolo</label><select id="uRole">${roleOptions(u.role)}</select>`}<label class="label" style="margin-top:12px">Nickname (username)</label><input id="uNick" value="${esc(u.code)}" maxlength="20"><div class="filehint" id="uNickHint"></div><div class="actions"><button id="updateUser" class="btn primary">Salva</button><button id="closeModal" class="btn">Annulla</button></div>`);
-  const roleSel=$('uRole'),nick=$('uNick'),hint=$('uNickHint');
-  const sync=()=>{
-    const ok=(roleSel?roleSel.value:u.role)!=='tutor';
-    nick.disabled=!ok;if(!ok)nick.value=u.code;
-    hint.textContent=ok?'Solo lettere e numeri, da 3 a 20 caratteri.':'Il nickname si può cambiare solo per i ruoli superiori a '+roleLabel('tutor')+'.';
-  };
-  if(roleSel)roleSel.onchange=sync;sync();
-  $('updateUser').onclick=async()=>{
-    const name=$('uName').value.trim();
-    if(!name){alert('Inserisci il nome.');return}
-    const role=roleSel?roleSel.value:u.role;
-    const nickname=nick.disabled?u.code:nick.value.trim().toUpperCase();
-    if(!/^[A-Z0-9]{3,20}$/.test(nickname)){alert('Nickname non valido: usa da 3 a 20 tra lettere e numeri.');return}
-    try{
-      if(nickname!==u.code){await window.dastyDb.renameUsername(u.uid,u.code,nickname);u.code=nickname;u.username=nickname}
-      const patch={name,role};
-      await window.dastyDb.updateUser(u.uid,patch);Object.assign(u,patch);
-      closeModal();render();
-    }catch(err){console.error(err);alert(err.message==='taken'?'Questo nickname è già in uso.':'Errore nel salvataggio.')}
-  };
-  return;
-}
-if(b.classList.contains('deleteUser')){
-  if(currentUser.role!=='admin')return;
-  const i=+b.dataset.i,u=users[i];if(!u||u.uid===currentUser.uid)return;
-  if(confirm(`Eliminare il profilo di ${u.name}? L'account di accesso resta in Firebase Authentication: se si registra di nuovo tornerà "In attesa".`)){
-    window.dastyDb.deleteProfile(u.uid,u.code).then(()=>{users.splice(i,1);render()}).catch(err=>{console.error(err);alert('Errore nella cancellazione.')});
-  }
-  return;
-}
-if(b.dataset.check){let s=sims.find(x=>x.id===b.dataset.check);if(s)openChecklistDetail(s);return}
-if(b.id==='closeCheck'){$('checkDetail').classList.add('hidden');revokeCheckBlob();return}
-if(b.classList.contains('viewSop')){let x=sops[+b.dataset.i];if(x&&x.pdf)openSopPdf(x);else $('sopbody'+b.dataset.i).classList.toggle('hidden');return}
-if(b.classList.contains('editSop')){
-  if(!can('sopEdit'))return;
-  let x=sops[+b.dataset.i];
-  openModal(`<h3>Modifica SOP</h3><div class="muted" style="margin-bottom:8px">${esc(x.code||'')}</div><input id="eSopTitle" value="${esc(x.title)}" placeholder="Titolo SOP"><select id="eSopSim">${sopScopeList().map(sm=>`<option ${sm.name===x.sim?'selected':''}>${esc(sm.name)}</option>`).join('')}</select><label class="label" style="margin-top:12px">PDF</label>${x.pdf?`<div class="muted" style="margin-bottom:6px">Attuale: ${esc(x.pdf.name)}</div>`:''}<input id="eSopFile" type="file" accept="application/pdf,.pdf"><div class="filehint">${x.pdf?'Scegli un nuovo file per sostituire il PDF.':'Allega un PDF (max 4 MB).'}</div>${x.pdf?`<label class="checkrow" style="margin-top:8px"><input id="eSopRemove" type="checkbox"><span>Rimuovi il PDF</span></label>`:''}<label class="label" style="margin-top:12px">Nota</label><textarea id="eSopText" rows="4" placeholder="Nota che resta sotto al PDF">${esc(x.text)}</textarea><div class="actions"><button id="saveSopEdit" class="btn primary">Salva</button><button id="closeModal" class="btn">Annulla</button></div>`);
-  $('saveSopEdit').onclick=async()=>{
-    const btn=$('saveSopEdit'),file=$('eSopFile').files[0],remove=!!($('eSopRemove')&&$('eSopRemove').checked),text=$('eSopText').value.trim();
-    if(!text&&!file&&(!x.pdf||remove)){alert('Serve almeno un PDF o una nota.');return}
-    btn.disabled=true;btn.textContent=file?'Caricamento PDF…':'Salvataggio…';
-    try{
-      const oldPdf=x.pdf;let newPdf=null;
-      if(file)newPdf=await uploadPdf(file);
-      let newSim=$('eSopSim').value;
-      if(newSim!==x.sim)x.code=nextSopCode(newSim);
-      x.sim=newSim;x.title=$('eSopTitle').value.trim();x.text=text;
-      if(newPdf)x.pdf=newPdf;else if(remove)delete x.pdf;
-      await save();
-      if(oldPdf&&(newPdf||remove))deletePdfQuiet(oldPdf);
-      closeModal();render();
-    }catch(err){console.error(err);alert(err.message||'Errore nel salvataggio.');btn.disabled=false;btn.textContent='Salva'}
-  };
-  return;
-}
-if(b.classList.contains('deleteSop')){
-  if(!can('sopDelete'))return;
-  if(confirm('Eliminare questa SOP?')){const gone=sops.splice(+b.dataset.i,1)[0];save();deletePdfQuiet(gone&&gone.pdf);render();}
-  return;
-}
-let s=sims.find(x=>x.id===b.dataset.id),fi=b.dataset.fighter;
-if(b.classList.contains('reportCaccia')||b.classList.contains('changeCaccia')){let f=s.fighters[+fi],supervisor=can('simStatus');openModal(`<h3>${supervisor?'Modifica stato':'Segnala guasto'} — ${esc(f.name)}</h3>${supervisor?`<select id="newStatus"><option value="ok">Funzionante</option><option value="warn">Guasto / Segnalato</option><option value="bad">Non funzionante</option></select>`:`<div class="note">Con il tuo ruolo puoi impostare solamente il giallo e descrivere il problema.</div>`}<textarea id="newComment" rows="4" style="margin-top:12px" placeholder="Motivo / commento">${esc(f.comment)}</textarea><div class="actions"><button id="saveState" class="btn primary">Salva</button><button id="closeModal" class="btn">Annulla</button></div>`);$('saveState').onclick=()=>{f.status=supervisor?$('newStatus').value:'warn';f.comment=$('newComment').value.trim();s.status=fightersOverall(s);s.comment='';save();closeModal();render()};return}
-if(!s)return;
-if(b.classList.contains('details')){let extra=s.id==='caccia'?`<div class="caccia-grid">${s.fighters.map(f=>{let [fc,fl]=info(f.status);return `<div class="caccia-item"><b>${esc(f.name)}</b><div class="status" style="color:${fc};margin-top:5px"><i class="dot" style="background:${fc}"></i>${fl}</div>${f.comment?`<div class="note">${esc(f.comment)}</div>`:''}</div>`}).join('')}</div>`:'';openModal(`<h2 class="simname-row">${ic(simIconKey(s),26)}${esc(s.name)}</h2><p class="muted">${esc(s.type)}</p><div class="note"><b>Stato generale:</b> <span style="color:${info(s.status)[0]}">${info(s.status)[1]}</span>${s.comment?`<br><b>Nota:</b> ${esc(s.comment)}`:''}</div>${extra}<button id="closeModal" class="btn" style="margin-top:14px">Chiudi</button>`);return}
-if(b.classList.contains('report')||b.classList.contains('change')){let supervisor=can('simStatus');openModal(`<h3>${supervisor?'Modifica stato':'Segnala guasto'} — ${esc(s.name)}</h3>${supervisor?`<select id="newStatus"><option value="ok">Funzionante</option><option value="warn">Guasto / Segnalato</option><option value="bad">Non funzionante</option></select>`:`<div class="note">Con il tuo ruolo puoi impostare solamente lo stato giallo e descrivere il problema.</div>`}<textarea id="newComment" rows="4" style="margin-top:12px" placeholder="Motivo / commento">${esc(s.comment)}</textarea><div class="actions"><button id="saveState" class="btn primary">Salva</button><button id="closeModal" class="btn">Annulla</button></div>`);$('saveState').onclick=()=>{s.status=supervisor?$('newStatus').value:'warn';s.comment=$('newComment').value.trim();save();closeModal();render()};return}
-});
-$('modal').addEventListener('click',e=>{if(e.target===$('modal')||e.target.id==='closeModal')closeModal()});
-$('checkDetail').addEventListener('change',e=>{if(e.target.type==='checkbox'){let all=$('checkDetail').querySelectorAll('input[type=checkbox]'),done=[...all].filter(x=>x.checked).length;let p=$('progress');if(p)p.textContent=`${done} / ${all.length} completati`}});
-function fightersOverall(s){let bad=s.fighters.some(f=>f.status==='bad'),warn=s.fighters.some(f=>f.status==='warn');return bad?'bad':warn?'warn':'ok'}
-function openChecklistEditor(s){
-let rows=s.check.map((c,i)=>`<div class="checkitem"><div class="checkrow"><input class="editStep" data-i="${i}" value="${esc(c)}" style="flex:1"><button type="button" class="btn small danger removeStep" data-i="${i}">Rimuovi</button></div></div>`).join('');
-openModal(`<h3>Modifica checklist — ${esc(s.name)}</h3><label class="label">PDF checklist</label>${s.checkPdf?`<div class="muted" style="margin-bottom:6px">Attuale: ${esc(s.checkPdf.name)}</div>`:''}<input id="checkFile" type="file" accept="application/pdf,.pdf"><div class="filehint">${s.checkPdf?'Scegli un nuovo file per sostituire il PDF.':'Allega il PDF della checklist (max 4 MB).'}</div>${s.checkPdf?`<label class="checkrow" style="margin:8px 0"><input id="checkRemove" type="checkbox"><span>Rimuovi il PDF</span></label>`:''}<label class="label" style="margin-top:14px">Punti (facoltativi se c'è il PDF)</label><div id="editRows">${rows}</div><div class="actions"><button id="addStep" class="btn">+ Aggiungi punto</button><button id="saveChecklist" class="btn primary">Salva checklist</button><button id="closeModal" class="btn">Annulla</button></div>`);
-$('addStep').onclick=()=>{let wrap=$('editRows');let i=wrap.querySelectorAll('.checkitem').length;wrap.insertAdjacentHTML('beforeend',`<div class="checkitem"><div class="checkrow"><input class="editStep" data-i="${i}" placeholder="Nuovo punto" style="flex:1"><button type="button" class="btn small danger removeStep">Rimuovi</button></div></div>`)};
-$('editRows').addEventListener('click',e=>{let r=e.target.closest('.removeStep');if(r)r.closest('.checkitem').remove()});
-$('saveChecklist').onclick=async()=>{
-  const btn=$('saveChecklist'),file=$('checkFile').files[0],remove=!!($('checkRemove')&&$('checkRemove').checked);
-  const steps=[...$('editRows').querySelectorAll('.checkitem')].map(row=>{let inp=row.querySelector('.editStep');return inp?inp.value.trim():''}).filter(Boolean);
-  btn.disabled=true;btn.textContent=file?'Caricamento PDF…':'Salvataggio…';
-  try{
-    const oldPdf=s.checkPdf;let newPdf=null;
-    if(file)newPdf=await uploadPdf(file);
-    s.check=steps;
-    if(newPdf)s.checkPdf=newPdf;else if(remove)delete s.checkPdf;
-    await save();
-    if(oldPdf&&(newPdf||remove))deletePdfQuiet(oldPdf);
-    closeModal();render();
-  }catch(err){console.error(err);alert(err.message||'Errore nel salvataggio.');btn.disabled=false;btn.textContent='Salva checklist'}
-};
-}
-let checkBlobUrl=null;
-function revokeCheckBlob(){if(checkBlobUrl){URL.revokeObjectURL(checkBlobUrl);checkBlobUrl=null}}
-function openChecklistDetail(s){
-revokeCheckBlob();
-$('checkDetail').classList.remove('hidden');
-const pts=s.check.length?`<div id="progress" class="muted" style="margin:14px 0 12px">0 / ${s.check.length} completati</div>${s.check.map((c,i)=>`<div class="checkitem"><label class="checkrow"><input type="checkbox" data-check-i="${i}"><span>${esc(c)}</span></label></div>`).join('')}`:'';
-$('checkDetail').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h3 style="margin:0" class="simname-row">${ic(simIconKey(s),20)}${esc(s.name)} — Checklist accensione</h3><button id="closeCheck" class="btn small">Chiudi</button></div>${s.checkPdf?'<div id="checkPdfBox"><p class="muted" style="margin:10px 0">Caricamento PDF…</p></div>':''}${pts}${!s.checkPdf&&!s.check.length?'<p class="muted" style="margin-top:10px">Nessuna checklist inserita per questo simulatore.</p>':''}`;
-$('checkDetail').scrollIntoView({behavior:'smooth',block:'start'});
-if(s.checkPdf){
-  window.dastyDb.getFile(s.checkPdf.id,s.checkPdf.chunks).then(b64=>{
-    const bin=atob(b64);const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
-    const box=$('checkPdfBox');if(!box)return;
-    checkBlobUrl=URL.createObjectURL(new Blob([arr],{type:'application/pdf'}));
-    box.innerHTML=`<div class="muted" style="margin-top:6px">${esc(s.checkPdf.name)}</div><iframe class="pdfframe" src="${checkBlobUrl}" title="Checklist ${esc(s.name)}"></iframe><div class="actions"><a class="btn small" href="${checkBlobUrl}" target="_blank" rel="noopener" style="text-decoration:none">Apri in nuova scheda</a><a class="btn small" href="${checkBlobUrl}" download="${esc(s.checkPdf.name)}" style="text-decoration:none">Scarica</a></div>`;
-  }).catch(err=>{console.error(err);const box=$('checkPdfBox');if(box)box.innerHTML='<p class="muted" style="color:var(--red)">Impossibile caricare il PDF.</p>'});
-}
-}
-async function afterLogin(){
-  $('login').classList.add('hidden');$('gate').classList.add('hidden');$('app').classList.remove('hidden');
-  startHeartbeat();
-  $('roleLabel').textContent=roleLabel(currentUser.role)+' · '+(currentUser.name||currentUser.code);
-  $('usersNav').classList.toggle('hidden',currentUser.role!=='admin');
-  render();
-}
-// Avvio: Firebase Authentication ripristina da solo la sessione già aperta.
-function bootAuth(){window.dastyAuth.onChange(u=>handleAuthUser(u))}
-if(window.dastyAuth)bootAuth();else window.addEventListener('dasty-ready',bootAuth,{once:true});
-})();
-</script>
-</body>
-</html>
+<!-- MODALE CAMBIO STATO SIMULATORE -->
+<div id="simModal" class="modal hidden">
+  <div class="modalbox">
+    <h3 id="simModalTitle">Aggiorna Simulatore</h3>
+    <form id="simStatusForm">
+      <div>
+        <label class="label">Stato operativo</label>
+        <select id="simNewStatus">
+          <option value="Operativo">Operativo (Pienamente funzionante)</option>
+          
