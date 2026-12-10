@@ -222,7 +222,7 @@ header.topbar h1{margin:0;font-size:20px}
 
       <section id="checklistPage" class="hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
-          <div><h2>Checklist di accensione</h2><p class="muted">Apri la checklist di un simulatore per spuntare i punti da completare.</p></div>
+          <div><h2>Checklist di accensione</h2><p class="muted">Apri la checklist di un simulatore: puoi consultare il PDF e/o spuntare i punti da completare.</p></div>
           <button id="editChecklist" class="btn primary">Modifica checklist</button>
         </div>
         <div id="checkList" class="grid"></div>
@@ -401,7 +401,7 @@ $('stats').innerHTML=sims.map(s=>`<div class="stat"><small>${esc(s.name)}</small
 $('simGrid').innerHTML=sortedForDisplay(sims).map(simCard).join('');
 if($('sopFilterSim')&&!$('sopFilterSim').dataset.filled){$('sopFilterSim').insertAdjacentHTML('beforeend',sopScopeList().map(s=>`<option value="${esc(s.name)}">${esc(s.name)}</option>`).join(''));$('sopFilterSim').dataset.filled='1'}
 renderSopList();
-$('checkList').innerHTML=sims.map(s=>`<button class="card" style="text-align:left" data-check="${s.id}"><div class="simname-row">${ic(simIconKey(s),22)}<b>${esc(s.name)}</b></div><div class="muted" style="margin-top:5px">Checklist di accensione · ${s.check.length} punti</div></button>`).join('');
+$('checkList').innerHTML=sims.map(s=>`<button class="card" style="text-align:left" data-check="${s.id}"><div class="simname-row">${ic(simIconKey(s),22)}<b>${esc(s.name)}</b></div><div class="muted" style="margin-top:5px">Checklist di accensione${s.checkPdf?'<span class="pdfbadge">PDF</span>':''}${s.check.length?' · '+s.check.length+' punti':''}</div></button>`).join('');
 if(currentUser.role==='admin')$('usersTable').innerHTML=users.map((u,i)=>`<tr><td><b>${esc(u.code)}</b></td><td>${esc(u.name)}</td><td><span class="badge ${u.role}">${roleLabel(u.role)}</span></td><td>••••••</td><td><button class="btn small editUser" data-i="${i}">Modifica</button> ${u.code!=='dastyadmin'?`<button class="btn small danger deleteUser" data-i="${i}">Elimina</button>`:''}</td></tr>`).join('');
 $('accName').textContent=currentUser.name||'—';
 $('accCode').textContent=currentUser.code;
@@ -560,7 +560,7 @@ if(b.classList.contains('deleteUser')){
   return;
 }
 if(b.dataset.check){let s=sims.find(x=>x.id===b.dataset.check);if(s)openChecklistDetail(s);return}
-if(b.id==='closeCheck'){$('checkDetail').classList.add('hidden');return}
+if(b.id==='closeCheck'){$('checkDetail').classList.add('hidden');revokeCheckBlob();return}
 if(b.classList.contains('viewSop')){let x=sops[+b.dataset.i];if(x&&x.pdf)openSopPdf(x);else $('sopbody'+b.dataset.i).classList.toggle('hidden');return}
 if(b.classList.contains('editSop')){
   if(currentUser.role==='tutor')return;
@@ -600,15 +600,40 @@ $('checkDetail').addEventListener('change',e=>{if(e.target.type==='checkbox'){le
 function fightersOverall(s){let bad=s.fighters.some(f=>f.status==='bad'),warn=s.fighters.some(f=>f.status==='warn');return bad?'bad':warn?'warn':'ok'}
 function openChecklistEditor(s){
 let rows=s.check.map((c,i)=>`<div class="checkitem"><div class="checkrow"><input class="editStep" data-i="${i}" value="${esc(c)}" style="flex:1"><button type="button" class="btn small danger removeStep" data-i="${i}">Rimuovi</button></div></div>`).join('');
-openModal(`<h3>Modifica checklist — ${esc(s.name)}</h3><div id="editRows">${rows}</div><div class="actions"><button id="addStep" class="btn">+ Aggiungi punto</button><button id="saveChecklist" class="btn primary">Salva checklist</button><button id="closeModal" class="btn">Annulla</button></div>`);
+openModal(`<h3>Modifica checklist — ${esc(s.name)}</h3><label class="label">PDF checklist</label>${s.checkPdf?`<div class="muted" style="margin-bottom:6px">Attuale: ${esc(s.checkPdf.name)}</div>`:''}<input id="checkFile" type="file" accept="application/pdf,.pdf"><div class="filehint">${s.checkPdf?'Scegli un nuovo file per sostituire il PDF.':'Allega il PDF della checklist (max 4 MB).'}</div>${s.checkPdf?`<label class="checkrow" style="margin:8px 0"><input id="checkRemove" type="checkbox"><span>Rimuovi il PDF</span></label>`:''}<label class="label" style="margin-top:14px">Punti (facoltativi se c'è il PDF)</label><div id="editRows">${rows}</div><div class="actions"><button id="addStep" class="btn">+ Aggiungi punto</button><button id="saveChecklist" class="btn primary">Salva checklist</button><button id="closeModal" class="btn">Annulla</button></div>`);
 $('addStep').onclick=()=>{let wrap=$('editRows');let i=wrap.querySelectorAll('.checkitem').length;wrap.insertAdjacentHTML('beforeend',`<div class="checkitem"><div class="checkrow"><input class="editStep" data-i="${i}" placeholder="Nuovo punto" style="flex:1"><button type="button" class="btn small danger removeStep">Rimuovi</button></div></div>`)};
 $('editRows').addEventListener('click',e=>{let r=e.target.closest('.removeStep');if(r)r.closest('.checkitem').remove()});
-$('saveChecklist').onclick=()=>{let steps=[...$('editRows').querySelectorAll('.checkitem')].map(row=>{let inp=row.querySelector('.editStep');return inp?inp.value.trim():''}).filter(Boolean);s.check=steps;save();closeModal();render()};
+$('saveChecklist').onclick=async()=>{
+  const btn=$('saveChecklist'),file=$('checkFile').files[0],remove=!!($('checkRemove')&&$('checkRemove').checked);
+  const steps=[...$('editRows').querySelectorAll('.checkitem')].map(row=>{let inp=row.querySelector('.editStep');return inp?inp.value.trim():''}).filter(Boolean);
+  btn.disabled=true;btn.textContent=file?'Caricamento PDF…':'Salvataggio…';
+  try{
+    const oldPdf=s.checkPdf;let newPdf=null;
+    if(file)newPdf=await uploadPdf(file);
+    s.check=steps;
+    if(newPdf)s.checkPdf=newPdf;else if(remove)delete s.checkPdf;
+    await save();
+    if(oldPdf&&(newPdf||remove))deletePdfQuiet(oldPdf);
+    closeModal();render();
+  }catch(err){console.error(err);alert(err.message||'Errore nel salvataggio.');btn.disabled=false;btn.textContent='Salva checklist'}
+};
 }
+let checkBlobUrl=null;
+function revokeCheckBlob(){if(checkBlobUrl){URL.revokeObjectURL(checkBlobUrl);checkBlobUrl=null}}
 function openChecklistDetail(s){
+revokeCheckBlob();
 $('checkDetail').classList.remove('hidden');
-$('checkDetail').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h3 style="margin:0" class="simname-row">${ic(simIconKey(s),20)}${esc(s.name)} — Checklist accensione</h3><button id="closeCheck" class="btn small">Chiudi</button></div><div id="progress" class="muted" style="margin:6px 0 12px">0 / ${s.check.length} completati</div>${s.check.map((c,i)=>`<div class="checkitem"><label class="checkrow"><input type="checkbox" data-check-i="${i}"><span>${esc(c)}</span></label></div>`).join('')}`;
+const pts=s.check.length?`<div id="progress" class="muted" style="margin:14px 0 12px">0 / ${s.check.length} completati</div>${s.check.map((c,i)=>`<div class="checkitem"><label class="checkrow"><input type="checkbox" data-check-i="${i}"><span>${esc(c)}</span></label></div>`).join('')}`:'';
+$('checkDetail').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h3 style="margin:0" class="simname-row">${ic(simIconKey(s),20)}${esc(s.name)} — Checklist accensione</h3><button id="closeCheck" class="btn small">Chiudi</button></div>${s.checkPdf?'<div id="checkPdfBox"><p class="muted" style="margin:10px 0">Caricamento PDF…</p></div>':''}${pts}${!s.checkPdf&&!s.check.length?'<p class="muted" style="margin-top:10px">Nessuna checklist inserita per questo simulatore.</p>':''}`;
 $('checkDetail').scrollIntoView({behavior:'smooth',block:'start'});
+if(s.checkPdf){
+  window.dastyDb.getFile(s.checkPdf.id,s.checkPdf.chunks).then(b64=>{
+    const bin=atob(b64);const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+    const box=$('checkPdfBox');if(!box)return;
+    checkBlobUrl=URL.createObjectURL(new Blob([arr],{type:'application/pdf'}));
+    box.innerHTML=`<div class="muted" style="margin-top:6px">${esc(s.checkPdf.name)}</div><iframe class="pdfframe" src="${checkBlobUrl}" title="Checklist ${esc(s.name)}"></iframe><div class="actions"><a class="btn small" href="${checkBlobUrl}" target="_blank" rel="noopener" style="text-decoration:none">Apri in nuova scheda</a><a class="btn small" href="${checkBlobUrl}" download="${esc(s.checkPdf.name)}" style="text-decoration:none">Scarica</a></div>`;
+  }).catch(err=>{console.error(err);const box=$('checkPdfBox');if(box)box.innerHTML='<p class="muted" style="color:var(--red)">Impossibile caricare il PDF.</p>'});
+}
 }
 async function afterLogin(){
   $('login').classList.add('hidden');$('app').classList.remove('hidden');
