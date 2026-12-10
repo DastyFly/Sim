@@ -54,6 +54,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--sky);box-shadow:0 0 0
 .btn.danger{color:var(--red);border-color:var(--red-soft)}
 .btn.small{padding:7px 10px;font-size:13px}
 
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.linkbtn{border:0;background:none;color:var(--sky);font-weight:600;font-size:13px;text-align:center;padding:4px;text-decoration:underline}
+.sep{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--muted-soft);font-size:12px}
+.sep::before,.sep::after{content:"";flex:1;height:1px;background:var(--border)}
+.badge.demo{background:var(--amber-soft);color:var(--amber)}
+
 /* ===== App shell: sidebar layout ===== */
 #app.layout{display:flex;min-height:100vh;align-items:stretch}
 .sidebar{width:230px;flex:none;background:var(--navy-900);color:#dbe3f2;display:flex;flex-direction:column;padding:22px 14px;gap:22px;position:sticky;top:0;height:100vh}
@@ -175,17 +181,41 @@ input.colorpick{width:44px;height:34px;padding:2px;border-radius:8px;cursor:poin
 </head>
 <body>
 
-<section id="login" class="login">
+<section id="login" class="login hidden">
   <div class="logincard">
     <div class="logo"><div class="icon" data-ic="plane" style="width:44px;height:44px;color:#fff;margin:0 auto 8px"></div><h1>DASTYFLYSIM</h1><div class="muted">Sim Manager</div></div>
     <div class="panel">
       <form id="loginForm">
-        <div><label class="label">Codice utente</label><input id="username" required placeholder="Username"></div>
-        <div><label class="label">Password</label><input id="password" type="password" required placeholder="Password"></div>
+        <div><label class="label">Email</label><input id="loginEmail" type="email" required autocomplete="username" placeholder="nome@email.it"></div>
+        <div><label class="label">Password</label><input id="password" type="password" required autocomplete="current-password" placeholder="Password"></div>
         <button class="btn primary">Accedi</button>
-        <div id="loginError" class="muted hidden" style="color:var(--red)">Credenziali non valide.</div>
+        <button type="button" id="forgotBtn" class="linkbtn">Password dimenticata?</button>
       </form>
+      <form id="registerForm" class="hidden">
+        <div class="two"><div><label class="label">Nome</label><input id="regFirst" required autocomplete="given-name"></div><div><label class="label">Cognome</label><input id="regLast" required autocomplete="family-name"></div></div>
+        <div><label class="label">Email</label><input id="regEmail" type="email" required autocomplete="email"></div>
+        <div><label class="label">Password</label><input id="regPass" type="password" required minlength="6" autocomplete="new-password" placeholder="Almeno 6 caratteri"></div>
+        <div><label class="label">Ripeti password</label><input id="regPass2" type="password" required minlength="6" autocomplete="new-password"></div>
+        <div id="regHint" class="muted"></div>
+        <button class="btn primary">Registrati</button>
+      </form>
+      <div id="loginError" class="muted hidden" style="color:var(--red);margin-top:12px"></div>
+      <div id="loginInfo" class="muted hidden" style="color:var(--green);margin-top:12px"></div>
+      <div class="sep"><span>oppure</span></div>
+      <div style="display:grid;gap:10px">
+        <button type="button" id="googleBtn" class="btn">Continua con Google</button>
+        <button type="button" id="demoBtn" class="btn">Entra in modalità DEMO</button>
+        <button type="button" id="toggleReg" class="linkbtn">Non hai un account? Registrati</button>
+      </div>
+      <div class="filehint" style="margin-top:12px;text-align:center">Dopo la registrazione l'account deve essere autorizzato da un amministratore.</div>
     </div>
+  </div>
+</section>
+
+<section id="gate" class="login">
+  <div class="logincard">
+    <div class="logo"><div class="icon" data-ic="plane" style="width:44px;height:44px;color:#fff;margin:0 auto 8px"></div><h1>DASTYFLYSIM</h1></div>
+    <div class="panel" id="gateBody"><p class="muted" style="margin:0">Caricamento…</p></div>
   </div>
 </section>
 
@@ -210,6 +240,8 @@ input.colorpick{width:44px;height:34px;padding:2px;border-radius:8px;cursor:poin
       <h1 id="pageTitle">Dashboard</h1>
     </header>
     <div class="content-wrap">
+
+      <div id="demoBanner" class="notice hidden" style="margin-bottom:14px"><b>Modalità DEMO</b> — dati dimostrativi in sola lettura. Nessuna modifica viene salvata e non è visibile alcun dato reale del centro.</div>
 
       <section id="dashboardPage">
         <div id="stats" class="stats"></div>
@@ -245,11 +277,11 @@ input.colorpick{width:44px;height:34px;padding:2px;border-radius:8px;cursor:poin
 
       <section id="utentiPage" class="hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
-          <div><h2>Gestione accessi</h2><p class="muted">Area riservata al proprietario/amministratore.</p></div>
-          <button id="newUser" class="btn primary">+ Nuovo utente</button>
+          <div><h2>Gestione accessi</h2><p class="muted">Autorizza le nuove registrazioni, assegna i ruoli e gestisci gli account.</p></div>
+          <button id="refreshUsers" class="btn">Aggiorna elenco</button>
         </div>
-        <div class="notice" style="margin:14px 0">Le password non sono più salvate in chiaro (sono cifrate con SHA-256). Attenzione però: questa è un'app statica senza server — chiunque conosca l'indirizzo del progetto Firebase può comunque leggere/scrivere il database direttamente, non solo tramite questa pagina. Per un isolamento vero tra account serve Firebase Authentication con regole legate all'utente autenticato: dimmi se vuoi che lo implementiamo.</div>
-        <div class="panel tablewrap"><table class="user-table"><thead><tr><th data-sort="code" data-table="users">Codice<span class="arr"></span></th><th data-sort="name" data-table="users">Nome<span class="arr"></span></th><th data-sort="role" data-table="users">Ruolo<span class="arr"></span></th><th>UID</th><th>Azioni</th></tr></thead><tbody id="usersTable"></tbody></table></div>
+        <div class="notice" style="margin:14px 0">Gli utenti si registrano da soli e restano <b>In attesa</b> finché non li autorizzi. Le password sono gestite da Firebase Authentication e non sono mai visibili. Il nickname si può modificare solo per i ruoli superiori a Tutor.</div>
+        <div class="panel tablewrap"><table class="user-table"><thead><tr><th data-sort="code" data-table="users">Username<span class="arr"></span></th><th data-sort="name" data-table="users">Nome<span class="arr"></span></th><th data-sort="email" data-table="users">Email<span class="arr"></span></th><th data-sort="role" data-table="users">Ruolo<span class="arr"></span></th><th data-sort="status" data-table="users">Stato<span class="arr"></span></th><th>Azioni</th></tr></thead><tbody id="usersTable"></tbody></table></div>
 
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:30px">
           <div><h2>Ruoli e permessi</h2><p class="muted">Crea ruoli intermedi e scegli cosa può o non può fare ciascuno. L'ordine è il livello, dal più basso al più alto; l'Amministratore resta sempre il più alto e con tutti i poteri.</p></div>
@@ -263,9 +295,11 @@ input.colorpick{width:44px;height:34px;padding:2px;border-radius:8px;cursor:poin
         <div class="panel" style="max-width:420px">
           <div style="margin-bottom:16px">
             <div class="label">Nome</div><div id="accName" style="font-weight:700;font-size:16px"></div>
-            <div class="label" style="margin-top:12px">Codice utente</div><div id="accCode"></div>
+            <div class="label" style="margin-top:12px">Username</div><div id="accCode"></div>
+            <div class="label" style="margin-top:12px">Email</div><div id="accEmail"></div>
             <div class="label" style="margin-top:12px">Ruolo</div><div id="accRole"></div>
           </div>
+          <div id="cpBox">
           <hr style="border:none;border-top:1px solid var(--border);margin:6px 0 18px">
           <h3 style="margin:0 0 12px">Cambia password</h3>
           <form id="cpForm">
@@ -276,6 +310,8 @@ input.colorpick{width:44px;height:34px;padding:2px;border-radius:8px;cursor:poin
             <div id="cpOk" class="muted hidden" style="color:var(--green)">Password aggiornata correttamente.</div>
             <button class="btn primary">Salva nuova password</button>
           </form>
+          </div>
+          <div id="cpNote" class="muted hidden">Hai effettuato l'accesso con Google: la password si gestisce dal tuo account Google.</div>
         </div>
       </section>
 
@@ -287,7 +323,8 @@ input.colorpick{width:44px;height:34px;padding:2px;border-radius:8px;cursor:poin
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js';
-import { getFirestore, doc, getDoc, updateDoc, setDoc, deleteDoc, serverTimestamp, deleteField } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
+import { getFirestore, doc, getDoc, getDocs, collection, updateDoc, setDoc, deleteDoc, serverTimestamp, deleteField, runTransaction, writeBatch } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, sendPasswordResetEmail, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyCCwyaQa0W40jQyUfsGkBOISpAvPMLvPYU",
@@ -300,6 +337,8 @@ const firebaseConfig = {
 };
 const app=initializeApp(firebaseConfig);
 const db=getFirestore(app);
+const auth=getAuth(app);
+auth.languageCode='it';
 
 // TUTTO il gestionale vive in UN SOLO documento: dastyflysim/centro.
 // I campi al suo interno (sims, users, boardNotes, ...) sono array/oggetti
@@ -339,6 +378,77 @@ window.dastyDb={
     await Promise.all(Array.from({length:n},(_,i)=>deleteDoc(doc(db,'sopfiles',fileId+'_'+i))));
   }
 };
+
+// ===== Utenti (collezione "users") e username (collezione "usernames") =====
+// users/{uid}     -> profilo: firstName, lastName, name, email, username, role, status, createdAt
+// usernames/{USR} -> { uid }  (serve a garantire che ogni username sia unico)
+const letters=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z]/g,'').toUpperCase();
+// Username iniziale = prime 3 lettere del cognome + prime 2 del nome (es. Mario Rossi -> ROSMA)
+const baseUsername=(first,last)=>(letters(last).slice(0,3)+letters(first).slice(0,2))||'UTENTE';
+Object.assign(window.dastyDb,{
+  baseUsername,
+  getProfile:async uid=>{
+    const s=await getDoc(doc(db,'users',uid));
+    return s.exists()?{uid,...s.data()}:null;
+  },
+  // Crea il profilo (in attesa di autorizzazione) con username univoco; se è occupato aggiunge un numero.
+  createProfile:async(user,first,last)=>{
+    first=String(first).trim();last=String(last).trim();
+    const base=baseUsername(first,last);
+    for(let n=1;n<=60;n++){
+      const username=n===1?base:base+n;
+      const profile={firstName:first,lastName:last,name:(first+' '+last).trim(),email:user.email,username,role:'tutor',status:'pending'};
+      const done=await runTransaction(db,async tx=>{
+        const uref=doc(db,'usernames',username);
+        if((await tx.get(uref)).exists())return false;
+        tx.set(uref,{uid:user.uid});
+        tx.set(doc(db,'users',user.uid),{...profile,createdAt:serverTimestamp()});
+        return true;
+      });
+      if(done)return {uid:user.uid,...profile};
+    }
+    throw new Error('Impossibile generare uno username libero.');
+  },
+  listUsers:async()=>{
+    const snap=await getDocs(collection(db,'users'));
+    return snap.docs.map(d=>({uid:d.id,...d.data()}));
+  },
+  updateUser:(uid,patch)=>updateDoc(doc(db,'users',uid),patch),
+  renameUsername:async(uid,oldName,newName)=>{
+    await runTransaction(db,async tx=>{
+      const nref=doc(db,'usernames',newName);
+      if((await tx.get(nref)).exists())throw new Error('taken');
+      tx.set(nref,{uid});
+      tx.delete(doc(db,'usernames',oldName));
+      tx.update(doc(db,'users',uid),{username:newName});
+    });
+  },
+  deleteProfile:async(uid,username)=>{
+    const b=writeBatch(db);
+    b.delete(doc(db,'users',uid));
+    if(username)b.delete(doc(db,'usernames',username));
+    await b.commit();
+  },
+  // Rimuove dal documento "centro" il vecchio elenco utenti con le password (ora non serve più).
+  purgeLegacyUsers:()=>updateDoc(centroRef,{users:deleteField()})
+});
+
+window.dastyAuth={
+  user:()=>auth.currentUser,
+  onChange:cb=>onAuthStateChanged(auth,cb),
+  register:(email,pw)=>createUserWithEmailAndPassword(auth,email,pw),
+  login:(email,pw)=>signInWithEmailAndPassword(auth,email,pw),
+  google:()=>signInWithPopup(auth,new GoogleAuthProvider()),
+  reset:email=>sendPasswordResetEmail(auth,email),
+  logout:()=>signOut(auth),
+  hasPassword:()=>!!auth.currentUser&&auth.currentUser.providerData.some(p=>p.providerId==='password'),
+  changePassword:async(oldPw,newPw)=>{
+    const u=auth.currentUser;
+    await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,oldPw));
+    await updatePassword(u,newPw);
+  }
+};
+window.dispatchEvent(new Event('dasty-ready'));
 </script>
 <script>
 (()=> {
@@ -360,9 +470,6 @@ user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1
 function ic(name,size){return `<span class="icon" style="width:${size||18}px;height:${size||18}px">${ICONS[name]||''}</span>`}
 function simIconKey(s){return s.id==='737'?'b737':s.id==='320'?'a320':s.id==='hornet'?'hornet':s.id==='heli'?'heli':s.id==='caccia'?'squad':'plane'}
 document.querySelectorAll('[data-ic]').forEach(el=>{el.innerHTML=ICONS[el.dataset.ic]||''});
-// Hash delle password (SHA-256): evita che restino leggibili in chiaro nel database.
-async function sha256(text){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('')}
-function looksHashed(v){return typeof v==='string'&&/^[0-9a-f]{64}$/i.test(v)}
 // Link aperto cliccando il logo/nome "DASTYFLYSIM" in alto a sinistra: cambia pure questo indirizzo.
 const BRAND_LINK_URL='https://dastyflysim.it';
 // I caccia (multi-unità + Super Hornet) sono messi in fondo e resi a larghezza piena in griglia (vedi isFighterSim).
@@ -399,19 +506,14 @@ async function loadCentro(){
   const data=await window.dastyDb.getCentro();
   sims=(data.sims&&data.sims.length?data.sims:[]).map(normalizeSim);
   sops=data.sops||[];
-  users=data.users||[];
   roles=normalizeRoles(data.roles);
   centroLoaded=true;
   return data;
 }
 async function save(){
+  if(currentUser&&currentUser.demo)return;
   try{
     await window.dastyDb.saveCentro({sims:sims.map(denormalizeSim),sops});
-  }catch(e){console.error(e);alert('Errore nel salvataggio su Firestore.');}
-}
-async function saveUsers(){
-  try{
-    await window.dastyDb.saveCentro({users});
   }catch(e){console.error(e);alert('Errore nel salvataggio su Firestore.');}
 }
 let currentUser=null;
@@ -438,7 +540,7 @@ function normalizeRoles(saved){
   const admin=list.find(r=>r.id==='admin');admin.perms=allPerms();admin.name='Amministratore';
   return [...list.filter(r=>r.id!=='admin'),admin];
 }
-function roleLabel(r){const x=roles.find(y=>y.id===r);return x?x.name:(r||'—')}
+function roleLabel(r){if(r==='demo')return 'Demo';const x=roles.find(y=>y.id===r);return x?x.name:(r||'—')}
 function can(perm){
   if(!currentUser)return false;
   if(currentUser.role==='admin')return true;
@@ -454,6 +556,7 @@ function roleBadge(id){
 }
 function roleOptions(sel){return roles.map(r=>`<option value="${esc(r.id)}" ${r.id===sel?'selected':''}>${esc(r.name)}</option>`).join('')}
 async function saveRoles(){
+  if(currentUser&&currentUser.demo)return;
   try{await window.dastyDb.saveCentro({roles});}
   catch(e){console.error(e);alert('Errore nel salvataggio su Firestore.');throw e}
 }
@@ -462,7 +565,7 @@ const cmp=(x,y)=>typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCo
 function sortedUsers(){
   const st=sortState.users,lvl=id=>{const i=roles.findIndex(r=>r.id===id);return i<0?999:i};
   const rows=users.map((u,i)=>({u,i}));
-  if(!st.key)return rows;
+  if(!st.key)return rows.sort((a,b)=>(b.u.status==='pending')-(a.u.status==='pending'));
   const val=({u})=>st.key==='role'?lvl(u.role):String(u[st.key]||'');
   return rows.sort((a,b)=>cmp(val(a),val(b))*st.dir||cmp(a.u.code,b.u.code));
 }
@@ -501,7 +604,7 @@ async function refreshPresence(){
   try{presence=await window.dastyDb.getPresence();paintPresence()}catch(e){console.error(e)}
 }
 function beat(){
-  if(!currentUser||document.hidden)return;
+  if(!currentUser||currentUser.demo||document.hidden)return;
   window.dastyDb.touch(presKey(currentUser.code)).catch(e=>console.error(e));
 }
 function startHeartbeat(){
@@ -511,9 +614,35 @@ function startHeartbeat(){
 }
 function stopHeartbeat(){
   clearInterval(hbTimer);clearInterval(presTimer);hbTimer=presTimer=null;
-  if(currentUser)window.dastyDb.touch(presKey(currentUser.code),true).catch(()=>{});
+  if(currentUser&&!currentUser.demo)window.dastyDb.touch(presKey(currentUser.code),true).catch(()=>{});
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){beat();refreshPresence()}});
+// ===== Gestione utenti (solo admin) =====
+const STATUS_LABEL={pending:'In attesa',active:'Attivo',suspended:'Sospeso',rejected:'Rifiutato'};
+function statusBadge(st){
+  const c={pending:'#c8790b',active:'#178a53',suspended:'#d81324',rejected:'#868faa'}[st]||'#868faa';
+  return `<span class="badge" style="background:${c}22;color:${c};box-shadow:inset 0 0 0 1px ${c}55">${esc(STATUS_LABEL[st]||st||'—')}</span>`;
+}
+function userRow(u,i){
+  const self=u.uid===currentUser.uid;
+  let acts='';
+  if(!self&&u.status==='pending')acts+=`<button class="btn small primary approveUser" data-i="${i}">Autorizza</button> <button class="btn small danger rejectUser" data-i="${i}">Rifiuta</button> `;
+  if(!self&&u.status==='active')acts+=`<button class="btn small suspendUser" data-i="${i}">Sospendi</button> `;
+  if(!self&&(u.status==='suspended'||u.status==='rejected'))acts+=`<button class="btn small reactivateUser" data-i="${i}">Riattiva</button> `;
+  acts+=`<button class="btn small editUser" data-i="${i}">Modifica</button>`;
+  if(!self)acts+=` <button class="btn small danger deleteUser" data-i="${i}">Elimina</button>`;
+  return `<tr><td><b>${esc(u.code)}</b><span class="pslot" data-code="${esc(String(u.code).toLowerCase())}"></span></td><td>${esc(u.name)}</td><td>${esc(u.email||'')}</td><td>${roleBadge(u.role)}</td><td>${statusBadge(u.status)}</td><td>${acts}</td></tr>`;
+}
+async function loadUsers(){
+  users=(await window.dastyDb.listUsers()).map(u=>({...u,code:u.username}));
+}
+async function setUserStatus(u,status,role){
+  try{
+    const patch={status};if(role)patch.role=role;
+    await window.dastyDb.updateUser(u.uid,patch);
+    Object.assign(u,patch);closeModal();render();
+  }catch(err){console.error(err);alert('Errore nel salvataggio.')}
+}
 function renderRoles(){
   if(!$('rolesTable'))return;
   const byLevel=sortState.roles.key==='level'&&sortState.roles.dir===1;
@@ -549,12 +678,13 @@ function openRoleEditor(idx){
     try{await saveRoles();closeModal();render()}catch(e){}
   };
 }
+const isDemo=()=>!!(currentUser&&currentUser.demo);
 function simCard(s){
 let [c,l]=info(s.status);
-let fighters=s.id==='caccia'?`<div class="caccia-grid">${s.fighters.map((f,i)=>{let [fc,fl]=info(f.status);return `<div class="caccia-item"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(f.name)}</b><span class="status" style="color:${fc}"><i class="dot" style="background:${fc}"></i>${fl}</span></div>${f.comment?`<div class="note">${esc(f.comment)}</div>`:''}<div class="actions">${!can('simStatus')?`<button class="btn small reportCaccia" data-id="${s.id}" data-fighter="${i}">Segnala</button>`:`<button class="btn small changeCaccia" data-id="${s.id}" data-fighter="${i}">Modifica stato</button>`}</div></div>`}).join('')}</div>`:'';
+let fighters=s.id==='caccia'?`<div class="caccia-grid">${s.fighters.map((f,i)=>{let [fc,fl]=info(f.status);return `<div class="caccia-item"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(f.name)}</b><span class="status" style="color:${fc}"><i class="dot" style="background:${fc}"></i>${fl}</span></div>${f.comment?`<div class="note">${esc(f.comment)}</div>`:''}<div class="actions">${isDemo()?'':!can('simStatus')?`<button class="btn small reportCaccia" data-id="${s.id}" data-fighter="${i}">Segnala</button>`:`<button class="btn small changeCaccia" data-id="${s.id}" data-fighter="${i}">Modifica stato</button>`}</div></div>`}).join('')}</div>`:'';
 return `<article class="card"${isFighterSim(s)?' style="grid-column:1/-1"':''}><div class="simtop"><div><div class="simname-row">${ic(simIconKey(s),25)}<div class="simname">${esc(s.name)}</div></div><div class="type">${esc(s.type)}</div></div><div class="status" style="color:${c}"><i class="dot" style="background:${c}"></i>${l}</div></div>
 ${fighters}${s.comment?`<div class="note"><b>Nota:</b> ${esc(s.comment)}</div>`:''}
-<div class="actions"><button class="btn details" data-id="${s.id}">Dettagli</button>${s.id!=='caccia'?(!can('simStatus')?`<button class="btn report" data-id="${s.id}">Segnala guasto</button>`:`<button class="btn change" data-id="${s.id}">Modifica stato</button>`):''}</div></article>`;
+<div class="actions"><button class="btn details" data-id="${s.id}">Dettagli</button>${s.id!=='caccia'&&!isDemo()?(!can('simStatus')?`<button class="btn report" data-id="${s.id}">Segnala guasto</button>`:`<button class="btn change" data-id="${s.id}">Modifica stato</button>`):''}</div></article>`;
 }
 function render(){
 $('roleLabel').textContent=roleLabel(currentUser.role)+' · '+(currentUser.name||currentUser.code);
@@ -567,10 +697,15 @@ if($('sopFilterSim')&&!$('sopFilterSim').dataset.filled){$('sopFilterSim').inser
 renderSopList();
 $('checkList').innerHTML=sims.map(s=>`<button class="card" style="text-align:left" data-check="${s.id}"><div class="simname-row">${ic(simIconKey(s),22)}<b>${esc(s.name)}</b></div><div class="muted" style="margin-top:5px">Checklist di accensione${s.checkPdf?'<span class="pdfbadge">PDF</span>':''}${s.check.length?' · '+s.check.length+' punti':''}</div></button>`).join('');
 if(currentUser.role==='admin'){renderRoles();updateSortArrows();}
-if(currentUser.role==='admin')$('usersTable').innerHTML=sortedUsers().map(({u,i})=>`<tr><td><b>${esc(u.code)}</b><span class="pslot" data-code="${esc(String(u.code).toLowerCase())}"></span></td><td>${esc(u.name)}</td><td>${roleBadge(u.role)}</td><td>••••••</td><td><button class="btn small editUser" data-i="${i}">Modifica</button> ${u.code!=='dastyadmin'?`<button class="btn small danger deleteUser" data-i="${i}">Elimina</button>`:''}</td></tr>`).join('');
+if(currentUser.role==='admin'){$('usersTable').innerHTML=sortedUsers().map(({u,i})=>userRow(u,i)).join('');const pend=users.filter(u=>u.status==='pending').length;$('usersNav').lastElementChild.textContent='Accessi'+(pend?` (${pend})`:'');}
 paintPresence();
 $('accName').textContent=currentUser.name||'—';
 $('accCode').textContent=currentUser.code;
+$('accEmail').textContent=currentUser.email||'—';
+$('demoBanner').classList.toggle('hidden',!isDemo());
+const canPw=!isDemo()&&window.dastyAuth.hasPassword();
+$('cpBox').classList.toggle('hidden',!canPw);
+$('cpNote').classList.toggle('hidden',isDemo()||canPw);
 $('accRole').innerHTML=roleBadge(currentUser.role);
 }
 function renderSopList(){
@@ -616,34 +751,133 @@ ${x.text?`<div class="sopbody">${esc(x.text)}</div>`:''}`;
     $('modalContent').innerHTML=`<h3>${esc(x.title)}</h3><p class="muted" style="color:var(--red)">Impossibile caricare il PDF.</p>${x.text?`<div class="sopbody">${esc(x.text)}</div>`:''}<button id="closeModal" class="btn" style="margin-top:14px">Chiudi</button>`;
   }
 }
-$('loginForm').addEventListener('submit',async e=>{
-e.preventDefault();
-const code=$('username').value.trim().toLowerCase();
-const p=$('password').value;
-try{
-  await loadCentro();
-  const u=users.find(x=>String(x.code).toLowerCase()===code);
-  if(!u)throw new Error('invalid');
-  let ok;
-  if(looksHashed(u.password)){
-    ok=(await sha256(p))===u.password;
-  }else{
-    ok=String(u.password)===String(p);
-    if(ok){u.password=await sha256(p);saveUsers().catch(()=>{});}
+// ===== Accesso, registrazione, DEMO =====
+const showErrBox=t=>{$('loginInfo').classList.add('hidden');if(t){$('loginError').textContent=t;$('loginError').classList.remove('hidden')}else $('loginError').classList.add('hidden')};
+const showInfoBox=t=>{$('loginError').classList.add('hidden');$('loginInfo').textContent=t;$('loginInfo').classList.remove('hidden')};
+function authMsg(err){
+  switch(err&&err.code){
+    case 'auth/invalid-credential':case 'auth/wrong-password':case 'auth/user-not-found':case 'auth/invalid-login-credentials':return 'Email o password non validi.';
+    case 'auth/email-already-in-use':return 'Esiste già un account con questa email.';
+    case 'auth/weak-password':return 'Password troppo corta (minimo 6 caratteri).';
+    case 'auth/invalid-email':return 'Indirizzo email non valido.';
+    case 'auth/too-many-requests':return 'Troppi tentativi: riprova tra qualche minuto.';
+    case 'auth/network-request-failed':return 'Connessione assente o instabile.';
+    case 'auth/unauthorized-domain':return 'Dominio non autorizzato: aggiungilo in Firebase → Authentication → Impostazioni → Domini autorizzati.';
+    case 'auth/operation-not-allowed':return 'Metodo di accesso non abilitato in Firebase Authentication.';
+    case 'auth/popup-closed-by-user':case 'auth/cancelled-popup-request':return '';
+    default:return 'Errore: '+((err&&(err.code||err.message))||'sconosciuto');
   }
-  if(!ok)throw new Error('invalid');
-  currentUser=u;
-  sessionStorage.setItem('dasty_session',code);
-  $('loginError').classList.add('hidden');
-  await afterLogin();
-}catch(err){
-  console.error(err);
-  $('loginError').textContent='Codice o password non validi.';
-  $('loginError').classList.remove('hidden');
 }
+function showLogin(){$('app').classList.add('hidden');$('gate').classList.add('hidden');$('login').classList.remove('hidden')}
+function showGate(html){$('app').classList.add('hidden');$('login').classList.add('hidden');$('gateBody').innerHTML=html;$('gate').classList.remove('hidden')}
+const gateOutBtn='<button id="gateOut" class="btn" style="margin-top:10px;width:100%">Esci</button>';
+function wireGateOut(){$('gateOut').onclick=()=>window.dastyAuth.logout()}
+
+function showCompleteGate(fbUser){
+  const parts=String(fbUser.displayName||'').trim().split(/\s+/).filter(Boolean);
+  const first=parts[0]||'',last=parts.slice(1).join(' ');
+  showGate(`<h3 style="margin:0 0 8px">Completa il profilo</h3><p class="muted">Indica nome e cognome: servono per creare il tuo username. Poi un amministratore dovrà autorizzare l'accesso.</p><form id="completeForm"><div class="two"><input id="cFirst" required placeholder="Nome" value="${esc(first)}"><input id="cLast" required placeholder="Cognome" value="${esc(last)}"></div><div id="cHint" class="muted"></div><div id="completeError" class="muted hidden" style="color:var(--red)"></div><button class="btn primary">Invia richiesta di accesso</button></form>${gateOutBtn}`);
+  wireGateOut();
+  const hint=()=>{$('cHint').textContent=$('cFirst').value&&$('cLast').value?'Username: '+window.dastyDb.baseUsername($('cFirst').value,$('cLast').value)+' (se già in uso verrà aggiunto un numero)':''};
+  $('cFirst').oninput=$('cLast').oninput=hint;hint();
+  $('completeForm').onsubmit=async e=>{
+    e.preventDefault();
+    try{await window.dastyDb.createProfile(fbUser,$('cFirst').value,$('cLast').value);handleAuthUser(window.dastyAuth.user())}
+    catch(err){console.error(err);$('completeError').textContent='Impossibile creare il profilo. Riprova.';$('completeError').classList.remove('hidden')}
+  };
+}
+function showStatusGate(prof){
+  const msg={
+    pending:`<h3 style="margin:0 0 8px">Registrazione in attesa</h3><p class="muted">Ciao <b>${esc(prof.name)}</b>, il tuo account (username <b>${esc(prof.username)}</b>) è stato creato ma deve essere autorizzato da un amministratore prima di poter usare il gestionale.</p><button id="gateRetry" class="btn primary" style="width:100%">Ricontrolla</button>`,
+    suspended:`<h3 style="margin:0 0 8px">Account sospeso</h3><p class="muted">Il tuo account è stato sospeso. Contatta un amministratore.</p>`,
+    rejected:`<h3 style="margin:0 0 8px">Registrazione non approvata</h3><p class="muted">La tua richiesta di accesso non è stata approvata. Contatta un amministratore.</p>`
+  }[prof.status]||`<h3 style="margin:0 0 8px">Account non attivo</h3><p class="muted">Contatta un amministratore.</p>`;
+  showGate(msg+gateOutBtn);wireGateOut();
+  if($('gateRetry'))$('gateRetry').onclick=()=>handleAuthUser(window.dastyAuth.user());
+}
+
+let authBusy=false;
+async function handleAuthUser(fbUser){
+  if(authBusy)return;
+  if(!fbUser){currentUser=null;showLogin();return}
+  try{
+    const prof=await window.dastyDb.getProfile(fbUser.uid);
+    if(!prof){showCompleteGate(fbUser);return}
+    if(prof.status!=='active'){showStatusGate(prof);return}
+    currentUser={uid:fbUser.uid,code:prof.username,name:prof.name,email:prof.email,role:prof.role,status:prof.status};
+    const data=await loadCentro();
+    if(currentUser.role==='admin'){
+      await loadUsers();
+      if(data.users)window.dastyDb.purgeLegacyUsers().catch(console.error);
+    }
+    await afterLogin();
+  }catch(err){
+    console.error(err);
+    currentUser=null;
+    showLogin();
+    showErrBox(err&&err.code==='permission-denied'?'Accesso negato dalle regole di sicurezza: controlla di aver pubblicato firestore.rules.':'Impossibile completare l\'accesso. Riprova.');
+    try{await window.dastyAuth.logout()}catch(e){}
+  }
+}
+
+$('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();showErrBox('');
+  try{await window.dastyAuth.login($('loginEmail').value.trim(),$('password').value)}
+  catch(err){console.error(err);showErrBox(authMsg(err))}
 });
+$('forgotBtn').addEventListener('click',async()=>{
+  const email=$('loginEmail').value.trim();
+  if(!email){showErrBox('Scrivi prima la tua email nel campo qui sopra.');return}
+  try{await window.dastyAuth.reset(email);showInfoBox('Se l\'indirizzo è registrato, riceverai una email per reimpostare la password.')}
+  catch(err){console.error(err);showErrBox(authMsg(err))}
+});
+$('googleBtn').addEventListener('click',async()=>{
+  showErrBox('');
+  try{await window.dastyAuth.google()}catch(err){console.error(err);showErrBox(authMsg(err))}
+});
+$('toggleReg').addEventListener('click',()=>{
+  const reg=$('registerForm').classList.contains('hidden');
+  $('registerForm').classList.toggle('hidden',!reg);$('loginForm').classList.toggle('hidden',reg);
+  $('toggleReg').textContent=reg?'Hai già un account? Accedi':'Non hai un account? Registrati';
+  showErrBox('');
+});
+const regHint=()=>{$('regHint').textContent=$('regFirst').value&&$('regLast').value?'Il tuo username sarà '+window.dastyDb.baseUsername($('regFirst').value,$('regLast').value)+' (se già in uso verrà aggiunto un numero).':''};
+$('regFirst').addEventListener('input',regHint);$('regLast').addEventListener('input',regHint);
+$('registerForm').addEventListener('submit',async e=>{
+  e.preventDefault();showErrBox('');
+  if($('regPass').value!==$('regPass2').value){showErrBox('Le due password non coincidono.');return}
+  authBusy=true;
+  try{
+    const cred=await window.dastyAuth.register($('regEmail').value.trim(),$('regPass').value);
+    await window.dastyDb.createProfile(cred.user,$('regFirst').value,$('regLast').value);
+  }catch(err){console.error(err);showErrBox(authMsg(err))}
+  finally{authBusy=false}
+  if(window.dastyAuth.user())handleAuthUser(window.dastyAuth.user());
+});
+
+// Profilo DEMO: nessun login, dati di esempio solo in memoria, niente scritture su Firebase.
+function enterDemo(){
+  const demoSops=[
+    {code:'SOP737_001',title:'Esempio — Accensione simulatore 737',sim:'B737 Motion',text:'Procedura dimostrativa.\n1) Accendere il quadro principale.\n2) Avviare il sistema motion.\n3) Verificare visual e audio.\n4) Eseguire il test completo.',version:'1.0'},
+    {code:'SOP320_001',title:'Esempio — Briefing passeggeri A320',sim:'A320 Statico',text:'Contenuto dimostrativo: nelle SOP reali puoi allegare un PDF e una nota.',version:'1.0'},
+    {code:'SOP_001',title:'Esempio — Chiusura del centro',sim:'Centro',text:'Spegnere i simulatori, verificare le periferiche e chiudere le alimentazioni.',version:'1.0'}
+  ];
+  currentUser={uid:null,code:'DEMO',name:'Profilo DEMO',role:'demo',demo:true};
+  sims=JSON.parse(JSON.stringify(defaultSims)).map(normalizeSim);
+  sops=demoSops;users=[];roles=defaultRoles();
+  afterLogin();
+}
+$('demoBtn').addEventListener('click',enterDemo);
+
 $('brandLink').addEventListener('click',()=>window.open(BRAND_LINK_URL,'_blank'));
-$('logout').addEventListener('click',()=>{sessionStorage.removeItem('dasty_session');stopHeartbeat();currentUser=null;$('app').classList.add('hidden');$('login').classList.remove('hidden');$('password').value=''});
+$('logout').addEventListener('click',async()=>{
+  const demo=isDemo();
+  clearInterval(hbTimer);clearInterval(presTimer);hbTimer=presTimer=null;
+  if(!demo&&currentUser){try{await window.dastyDb.touch(presKey(currentUser.code),true)}catch(e){}}
+  currentUser=null;sims=[];sops=[];users=[];
+  $('password').value='';page('dashboard');
+  if(demo){showLogin()}else{try{await window.dastyAuth.logout()}catch(e){console.error(e)}showLogin()}
+});
 $('cpForm').addEventListener('submit',e=>{
   e.preventDefault();
   (async()=>{
@@ -651,18 +885,16 @@ $('cpForm').addEventListener('submit',e=>{
     $('cpOk').classList.add('hidden');
     const showErr=t=>{$('cpError').textContent=t;$('cpError').classList.remove('hidden')};
     $('cpError').classList.add('hidden');
-    let oldOk;
-    if(looksHashed(currentUser.password))oldOk=(await sha256(oldP))===currentUser.password;
-    else oldOk=String(currentUser.password)===String(oldP);
-    if(!oldOk){showErr('La password attuale non è corretta.');return}
-    if(!n1||n1.length<3){showErr('La nuova password è troppo corta.');return}
+    if(isDemo())return;
+    if(!n1||n1.length<6){showErr('La nuova password deve avere almeno 6 caratteri.');return}
     if(n1!==n2){showErr('Le due nuove password non coincidono.');return}
-    currentUser.password=await sha256(n1);
     try{
-      await saveUsers();
-      $('cpForm').reset();
-      $('cpOk').classList.remove('hidden');
-    }catch(err){console.error(err);showErr('Errore nel salvataggio su Firestore.');}
+      await window.dastyAuth.changePassword(oldP,n1);
+      $('cpForm').reset();$('cpOk').classList.remove('hidden');
+    }catch(err){
+      console.error(err);
+      showErr(['auth/wrong-password','auth/invalid-credential'].includes(err.code)?'La password attuale non è corretta.':authMsg(err));
+    }
   })();
 });
 document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>page(b.dataset.page)));
@@ -686,7 +918,7 @@ $('sopForm').addEventListener('submit',async e=>{
   finally{btn.disabled=false;btn.textContent=label}
 });
 $('editChecklist').addEventListener('click',()=>{if(!can('checklistEdit'))return;openModal(`<h3>Modifica checklist</h3><p class="muted">Seleziona un simulatore per modificare i punti e le azioni risolutive.</p><select id="editCheckSim">${sims.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><div class="actions"><button id="openEditCheck" class="btn primary">Apri</button><button id="closeModal" class="btn">Annulla</button></div>`)});
-$('newUser').addEventListener('click',()=>{if(currentUser.role!=='admin')return;openModal(`<h3>Nuovo utente</h3><input id="uCode" placeholder="Codice, es. antogi"><input id="uName" placeholder="Nome e cognome"><select id="uRole">${roleOptions('tutor')}</select><input id="uPass" placeholder="Password"><div class="actions"><button id="saveUser" class="btn primary">Crea utente</button><button id="closeModal" class="btn">Annulla</button></div>`)});
+$('refreshUsers').addEventListener('click',()=>{if(currentUser.role!=='admin')return;loadUsers().then(render).catch(err=>{console.error(err);alert('Impossibile aggiornare l\'elenco utenti.')})});
 document.addEventListener('click',e=>{
 let b=e.target.closest('button');if(!b)return;
 if(b.dataset.pageOpen){page(b.dataset.pageOpen);return}
@@ -710,37 +942,60 @@ if(b.classList.contains('deleteRole')){
   return;
 }
 if(b.id==='openEditCheck'){let s=sims.find(x=>x.id===$('editCheckSim').value);openChecklistEditor(s);return}
-if(b.id==='saveUser'){
-  let code=$('uCode').value.trim().toLowerCase(),name=$('uName').value.trim(),role=$('uRole').value,pass=$('uPass').value;
-  if(!code||!name||!pass||users.some(u=>u.code===code)){alert('Inserisci dati validi e un codice non già utilizzato.');return}
-  (async()=>{
-    users.push({code,name,role,password:await sha256(pass)});
-    try{await saveUsers();closeModal();render();}
-    catch(err){console.error(err);alert('Errore nel salvataggio su Firestore.');}
-  })();
+if(b.classList.contains('approveUser')){
+  if(currentUser.role!=='admin')return;
+  const u=users[+b.dataset.i];if(!u)return;
+  openModal(`<h3>Autorizza ${esc(u.name)}</h3><div class="muted" style="margin-bottom:10px">${esc(u.email||'')} · ${esc(u.code)}</div><label class="label">Ruolo da assegnare</label><select id="uRole">${roleOptions('tutor')}</select><div class="actions"><button id="confirmApprove" class="btn primary">Autorizza</button><button id="closeModal" class="btn">Annulla</button></div>`);
+  $('confirmApprove').onclick=()=>setUserStatus(u,'active',$('uRole').value);
+  return;
+}
+if(b.classList.contains('rejectUser')){
+  if(currentUser.role!=='admin')return;
+  const u=users[+b.dataset.i];if(u&&confirm(`Rifiutare la registrazione di ${u.name}?`))setUserStatus(u,'rejected');
+  return;
+}
+if(b.classList.contains('suspendUser')){
+  if(currentUser.role!=='admin')return;
+  const u=users[+b.dataset.i];if(u&&confirm(`Sospendere l'account di ${u.name}?`))setUserStatus(u,'suspended');
+  return;
+}
+if(b.classList.contains('reactivateUser')){
+  if(currentUser.role!=='admin')return;
+  const u=users[+b.dataset.i];if(u)setUserStatus(u,'active');
   return;
 }
 if(b.classList.contains('editUser')){
-  let u=users[+b.dataset.i];
-  openModal(`<h3>Modifica utente</h3><input id="uName" value="${esc(u.name)}" placeholder="Nome e cognome"><select id="uRole">${roleOptions(u.role)}</select><input id="uPass" placeholder="Nuova password (lascia vuoto per non cambiarla)"><div class="actions"><button id="updateUser" class="btn primary">Salva</button><button id="closeModal" class="btn">Annulla</button></div>`);
-  $('updateUser').onclick=()=>{
-    u.name=$('uName').value.trim();u.role=$('uRole').value;
-    (async()=>{
-      if($('uPass').value)u.password=await sha256($('uPass').value);
-      try{await saveUsers();closeModal();render();}
-      catch(err){console.error(err);alert('Errore nel salvataggio su Firestore.');}
-    })();
+  if(currentUser.role!=='admin')return;
+  const u=users[+b.dataset.i];if(!u)return;
+  const self=u.uid===currentUser.uid;
+  openModal(`<h3>Modifica utente</h3><div class="muted" style="margin-bottom:10px">${esc(u.email||'')}</div><label class="label">Nome visualizzato</label><input id="uName" value="${esc(u.name)}">${self?'':`<label class="label" style="margin-top:12px">Ruolo</label><select id="uRole">${roleOptions(u.role)}</select>`}<label class="label" style="margin-top:12px">Nickname (username)</label><input id="uNick" value="${esc(u.code)}" maxlength="20"><div class="filehint" id="uNickHint"></div><div class="actions"><button id="updateUser" class="btn primary">Salva</button><button id="closeModal" class="btn">Annulla</button></div>`);
+  const roleSel=$('uRole'),nick=$('uNick'),hint=$('uNickHint');
+  const sync=()=>{
+    const ok=(roleSel?roleSel.value:u.role)!=='tutor';
+    nick.disabled=!ok;if(!ok)nick.value=u.code;
+    hint.textContent=ok?'Solo lettere e numeri, da 3 a 20 caratteri.':'Il nickname si può cambiare solo per i ruoli superiori a Tutor.';
+  };
+  if(roleSel)roleSel.onchange=sync;sync();
+  $('updateUser').onclick=async()=>{
+    const name=$('uName').value.trim();
+    if(!name){alert('Inserisci il nome.');return}
+    const role=roleSel?roleSel.value:u.role;
+    const nickname=nick.disabled?u.code:nick.value.trim().toUpperCase();
+    if(!/^[A-Z0-9]{3,20}$/.test(nickname)){alert('Nickname non valido: usa da 3 a 20 tra lettere e numeri.');return}
+    try{
+      if(nickname!==u.code){await window.dastyDb.renameUsername(u.uid,u.code,nickname);u.code=nickname;u.username=nickname}
+      const patch={name,role};
+      await window.dastyDb.updateUser(u.uid,patch);Object.assign(u,patch);
+      closeModal();render();
+    }catch(err){console.error(err);alert(err.message==='taken'?'Questo nickname è già in uso.':'Errore nel salvataggio.')}
   };
   return;
 }
 if(b.classList.contains('deleteUser')){
-  let i=+b.dataset.i;
-  if(confirm('Eliminare questo utente?')){
-    users.splice(i,1);
-    (async()=>{
-      try{await saveUsers();render();}
-      catch(err){console.error(err);alert('Errore nella cancellazione su Firestore.');}
-    })();
+  if(currentUser.role!=='admin')return;
+  const i=+b.dataset.i,u=users[i];if(!u||u.uid===currentUser.uid)return;
+  if(confirm(`Eliminare il profilo di ${u.name}? L'account di accesso resta in Firebase Authentication: se si registra di nuovo tornerà "In attesa".`)){
+    window.dastyDb.deleteProfile(u.uid,u.code).then(()=>{users.splice(i,1);render()}).catch(err=>{console.error(err);alert('Errore nella cancellazione.')});
   }
   return;
 }
@@ -821,23 +1076,15 @@ if(s.checkPdf){
 }
 }
 async function afterLogin(){
-  $('login').classList.add('hidden');$('app').classList.remove('hidden');
+  $('login').classList.add('hidden');$('gate').classList.add('hidden');$('app').classList.remove('hidden');
   startHeartbeat();
   $('roleLabel').textContent=roleLabel(currentUser.role)+' · '+(currentUser.name||currentUser.code);
   $('usersNav').classList.toggle('hidden',currentUser.role!=='admin');
   render();
 }
-(async()=>{
-  const savedCode=sessionStorage.getItem('dasty_session');
-  if(!savedCode)return;
-  try{
-    await loadCentro();
-    const u=users.find(x=>String(x.code).toLowerCase()===savedCode);
-    if(!u){sessionStorage.removeItem('dasty_session');return;}
-    currentUser=u;
-    await afterLogin();
-  }catch(err){console.error(err);sessionStorage.removeItem('dasty_session');}
-})();
+// Avvio: Firebase Authentication ripristina da solo la sessione già aperta.
+function bootAuth(){window.dastyAuth.onChange(u=>handleAuthUser(u))}
+if(window.dastyAuth)bootAuth();else window.addEventListener('dasty-ready',bootAuth,{once:true});
 })();
 </script>
 </body>
