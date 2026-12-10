@@ -1,39 +1,66 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
     function signedIn() {
       return request.auth != null;
     }
 
+    // Profilo dell'utente che sta facendo la richiesta (se non esiste, la regola fallisce = accesso negato).
     function myProfile() {
-      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
-    function role() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    // "Attivo" = registrato E autorizzato da un amministratore.
+    function isActive() {
+      return signedIn() && myProfile().status == 'active';
     }
 
-    function admin() {
-      return myProfile() && role() == 'admin';
+    function isAdmin() {
+      return isActive() && myProfile().role == 'admin';
     }
 
-    function supervisorOrAdmin() {
-      return myProfile() && (role() == 'supervisor' || role() == 'admin');
-    }
-
-    // Ogni utente autenticato può leggere solo il proprio profilo.
-    // Gli admin possono leggere la lista utenti.
+    // Profili utente: ognuno legge il proprio, l'admin legge e gestisce tutti.
+    // Alla registrazione il profilo nasce SEMPRE come ruolo "tutor" e stato "pending":
+    // nessuno può autopromuoversi o autoautorizzarsi.
     match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || admin());
-      allow create: if admin();
-      allow update, delete: if admin() && uid != request.auth.uid;
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['firstName','lastName','name','email','username','role','status','createdAt'])
+        && request.resource.data.role == 'tutor'
+        && request.resource.data.status == 'pending'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.username is string
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == request.auth.uid;
+      allow update, delete: if isAdmin();
     }
 
-    // Placeholder per eventuali dati condivisi futuri.
-    // NON usare "allow read, write: if true".
-    match /app/{document=**} {
+    // Username univoci: usernames/ROSMA -> { uid }
+    match /usernames/{name} {
       allow read: if signedIn();
-      allow write: if supervisorOrAdmin();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && !exists(/databases/$(database)/documents/users/$(request.auth.uid));
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Dati del centro (simulatori, SOP, ruoli, presenza): solo utenti ATTIVI.
+    // Il campo "roles" può essere modificato solo dall'admin.
+    match /dastyflysim/{docId} {
+      allow read: if isActive();
+      allow create: if isAdmin();
+      allow update: if isActive() && (
+        isAdmin() ||
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['roles', 'users'])
+      );
+      allow delete: if false;
+    }
+
+    // PDF delle SOP (a blocchi): solo utenti ATTIVI.
+    match /sopfiles/{fileId} {
+      allow read, create, update, delete: if isActive();
     }
   }
 }
