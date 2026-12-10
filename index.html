@@ -112,6 +112,10 @@ header.topbar h1{margin:0;font-size:20px}
 
 /* ===== Badges ===== */
 .badge{display:inline-block;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;letter-spacing:.2px;background:#eef1f6;color:var(--navy-800)}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.swatch{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px var(--border);padding:0}
+.swatch:hover{transform:scale(1.1)}
+input.colorpick{width:44px;height:34px;padding:2px;border-radius:8px;cursor:pointer}
 .permchips{display:flex;flex-wrap:wrap;gap:5px;white-space:normal;min-width:220px}
 .permchip{background:var(--sky-soft);color:var(--sky);border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:600}
 .permrow{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin:8px 0;background:#fff}
@@ -425,6 +429,13 @@ function can(perm){
   const r=roles.find(x=>x.id===currentUser.role);
   return !!(r&&r.perms&&r.perms[perm]);
 }
+const ROLE_COLORS=['#d81324','#c8790b','#e0a800','#178a53','#1a4080','#6338a8','#d6336c','#495057'];
+const validColor=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
+function roleBadge(id){
+  const r=roles.find(x=>x.id===id);
+  if(r&&validColor(r.color))return `<span class="badge" style="background:${r.color}22;color:${r.color};box-shadow:inset 0 0 0 1px ${r.color}55">${esc(r.name)}</span>`;
+  return `<span class="badge ${esc(id)}">${esc(roleLabel(id))}</span>`;
+}
 function roleOptions(sel){return roles.map(r=>`<option value="${esc(r.id)}" ${r.id===sel?'selected':''}>${esc(r.name)}</option>`).join('')}
 async function saveRoles(){
   try{await window.dastyDb.saveCentro({roles});}
@@ -438,19 +449,20 @@ function renderRoles(){
     const chips=r.id==='admin'?'<span class="permchip">Tutti i poteri + gestione accessi e ruoli</span>':on.length?on.map(p=>`<span class="permchip">${esc(p.short)}</span>`).join(''):'<span class="muted">Solo consultazione e segnalazione guasti</span>';
     const last=roles.length-2; // ultimo ruolo non-admin
     const acts=r.id==='admin'?'<span class="muted">Fisso</span>':`<button class="btn small roleUp" data-i="${i}" ${i===0?'disabled':''} title="Alza livello">↑</button> <button class="btn small roleDown" data-i="${i}" ${i>=last?'disabled':''} title="Abbassa livello">↓</button> <button class="btn small editRole" data-i="${i}">Modifica</button>${r.builtin?'':` <button class="btn small danger deleteRole" data-i="${i}">Elimina</button>`}`;
-    return `<tr><td>${i+1}</td><td><span class="badge ${esc(r.id)}">${esc(r.name)}</span></td><td><div class="permchips">${chips}</div></td><td>${n}</td><td>${acts}</td></tr>`;
+    return `<tr><td>${i+1}</td><td>${roleBadge(r.id)}</td><td><div class="permchips">${chips}</div></td><td>${n}</td><td>${acts}</td></tr>`;
   }).join('');
 }
 function openRoleEditor(idx){
   const r=idx==null?{id:'',name:'',perms:{}}:roles[idx];
-  openModal(`<h3>${idx==null?'Nuovo ruolo':'Modifica ruolo'}</h3>${r.builtin?`<div class="muted" style="margin-bottom:10px">Ruolo di base: il nome non si può cambiare, i permessi sì.</div>`:`<label class="label">Nome del ruolo</label><input id="roleName" value="${esc(r.name)}" placeholder="Es. Responsabile istruttori">`}<label class="label" style="margin-top:14px">Cosa può fare</label>${PERMS.map(p=>`<label class="permrow"><input type="checkbox" class="rolePerm" data-k="${p.k}" ${r.perms&&r.perms[p.k]?'checked':''}><span><b>${esc(p.label)}</b>${p.hint?`<small>${esc(p.hint)}</small>`:''}</span></label>`).join('')}<div class="notice" style="margin-top:12px">Gestione accessi e ruoli resta riservata all'Amministratore.</div><div class="actions"><button id="saveRole" class="btn primary">Salva ruolo</button><button id="closeModal" class="btn">Annulla</button></div>`);
+  openModal(`<h3>${idx==null?'Nuovo ruolo':'Modifica ruolo'}</h3>${r.builtin?`<div class="muted" style="margin-bottom:10px">Ruolo di base: il nome non si può cambiare, i permessi sì.</div>`:`<label class="label">Nome del ruolo</label><input id="roleName" value="${esc(r.name)}" placeholder="Es. Responsabile istruttori">`}<label class="label" style="margin-top:14px">Cosa può fare</label>${PERMS.map(p=>`<label class="permrow"><input type="checkbox" class="rolePerm" data-k="${p.k}" ${r.perms&&r.perms[p.k]?'checked':''}><span><b>${esc(p.label)}</b>${p.hint?`<small>${esc(p.hint)}</small>`:''}</span></label>`).join('')}<label class="label" style="margin-top:14px">Colore</label><div class="swatches"><input id="roleColor" type="color" class="colorpick" value="${validColor(r.color)?r.color:'#1a4080'}">${ROLE_COLORS.map(c=>`<button type="button" class="swatch" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div><div class="notice" style="margin-top:12px">Gestione accessi e ruoli resta riservata all'Amministratore.</div><div class="actions"><button id="saveRole" class="btn primary">Salva ruolo</button><button id="closeModal" class="btn">Annulla</button></div>`);
+  document.querySelectorAll('.swatch').forEach(b=>b.onclick=()=>{$('roleColor').value=b.dataset.c});
   $('saveRole').onclick=async()=>{
     const perms={};document.querySelectorAll('.rolePerm').forEach(c=>{if(c.checked)perms[c.dataset.k]=true});
     if(idx==null){
       const name=$('roleName').value.trim();
       if(!name){alert('Dai un nome al ruolo.');return}
       if(roles.some(x=>x.name.toLowerCase()===name.toLowerCase())){alert('Esiste già un ruolo con questo nome.');return}
-      roles.splice(roles.length-1,0,{id:'r'+Date.now().toString(36),name,perms});
+      roles.splice(roles.length-1,0,{id:'r'+Date.now().toString(36),name,perms,color:$('roleColor').value});
     }else{
       if(!r.builtin){
         const name=$('roleName').value.trim();
@@ -458,7 +470,7 @@ function openRoleEditor(idx){
         if(roles.some((x,j)=>j!==idx&&x.name.toLowerCase()===name.toLowerCase())){alert('Esiste già un ruolo con questo nome.');return}
         r.name=name;
       }
-      r.perms=perms;
+      r.perms=perms;r.color=$('roleColor').value;
     }
     try{await saveRoles();closeModal();render()}catch(e){}
   };
@@ -481,10 +493,10 @@ if($('sopFilterSim')&&!$('sopFilterSim').dataset.filled){$('sopFilterSim').inser
 renderSopList();
 $('checkList').innerHTML=sims.map(s=>`<button class="card" style="text-align:left" data-check="${s.id}"><div class="simname-row">${ic(simIconKey(s),22)}<b>${esc(s.name)}</b></div><div class="muted" style="margin-top:5px">Checklist di accensione${s.checkPdf?'<span class="pdfbadge">PDF</span>':''}${s.check.length?' · '+s.check.length+' punti':''}</div></button>`).join('');
 if(currentUser.role==='admin')renderRoles();
-if(currentUser.role==='admin')$('usersTable').innerHTML=users.map((u,i)=>`<tr><td><b>${esc(u.code)}</b></td><td>${esc(u.name)}</td><td><span class="badge ${u.role}">${roleLabel(u.role)}</span></td><td>••••••</td><td><button class="btn small editUser" data-i="${i}">Modifica</button> ${u.code!=='dastyadmin'?`<button class="btn small danger deleteUser" data-i="${i}">Elimina</button>`:''}</td></tr>`).join('');
+if(currentUser.role==='admin')$('usersTable').innerHTML=users.map((u,i)=>`<tr><td><b>${esc(u.code)}</b></td><td>${esc(u.name)}</td><td>${roleBadge(u.role)}</td><td>••••••</td><td><button class="btn small editUser" data-i="${i}">Modifica</button> ${u.code!=='dastyadmin'?`<button class="btn small danger deleteUser" data-i="${i}">Elimina</button>`:''}</td></tr>`).join('');
 $('accName').textContent=currentUser.name||'—';
 $('accCode').textContent=currentUser.code;
-$('accRole').innerHTML=`<span class="badge ${currentUser.role}">${roleLabel(currentUser.role)}</span>`;
+$('accRole').innerHTML=roleBadge(currentUser.role);
 }
 function renderSopList(){
 if(!$('sopList'))return;
