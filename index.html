@@ -111,7 +111,12 @@ header.topbar h1{margin:0;font-size:20px}
 .resolution{margin:10px 0 0 30px;background:var(--sky-soft);border-left:3px solid var(--sky);padding:10px;border-radius:0 10px 10px 0;font-size:13px}
 
 /* ===== Badges ===== */
-.badge{display:inline-block;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;letter-spacing:.2px}
+.badge{display:inline-block;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;letter-spacing:.2px;background:#eef1f6;color:var(--navy-800)}
+.permchips{display:flex;flex-wrap:wrap;gap:5px;white-space:normal;min-width:220px}
+.permchip{background:var(--sky-soft);color:var(--sky);border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:600}
+.permrow{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin:8px 0;background:#fff}
+.permrow input{width:auto;margin-top:3px}
+.permrow small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
 .badge.tutor{background:var(--sky-soft);color:var(--sky)}
 .badge.supervisor{background:#f1e9fb;color:#6338a8}
 .badge.admin{background:var(--green-soft);color:var(--green)}
@@ -236,6 +241,12 @@ header.topbar h1{margin:0;font-size:20px}
         </div>
         <div class="notice" style="margin:14px 0">Le password non sono più salvate in chiaro (sono cifrate con SHA-256). Attenzione però: questa è un'app statica senza server — chiunque conosca l'indirizzo del progetto Firebase può comunque leggere/scrivere il database direttamente, non solo tramite questa pagina. Per un isolamento vero tra account serve Firebase Authentication con regole legate all'utente autenticato: dimmi se vuoi che lo implementiamo.</div>
         <div class="panel tablewrap"><table class="user-table"><thead><tr><th>Codice</th><th>Nome</th><th>Ruolo</th><th>UID</th><th>Azioni</th></tr></thead><tbody id="usersTable"></tbody></table></div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:30px">
+          <div><h2>Ruoli e permessi</h2><p class="muted">Crea ruoli intermedi e scegli cosa può o non può fare ciascuno. L'ordine è il livello, dal più basso al più alto; l'Amministratore resta sempre il più alto e con tutti i poteri.</p></div>
+          <button id="newRole" class="btn primary">+ Nuovo ruolo</button>
+        </div>
+        <div class="panel tablewrap" style="margin-top:14px"><table class="user-table"><thead><tr><th>Livello</th><th>Ruolo</th><th>Permessi</th><th>Utenti</th><th>Azioni</th></tr></thead><tbody id="rolesTable"></tbody></table></div>
       </section>
 
       <section id="accountPage" class="hidden">
@@ -369,6 +380,7 @@ async function loadCentro(){
   sims=(data.sims&&data.sims.length?data.sims:[]).map(normalizeSim);
   sops=data.sops||[];
   users=data.users||[];
+  roles=normalizeRoles(data.roles);
   centroLoaded=true;
   return data;
 }
@@ -384,24 +396,91 @@ async function saveUsers(){
 }
 let currentUser=null;
 function info(st){return st==='ok'?['var(--green)','Funzionante']:st==='warn'?['var(--yellow)','Guasto / Segnalato']:['var(--red)','Non funzionante']}
-function roleLabel(r){return r==='admin'?'Amministratore':r==='supervisor'?'Supervisor':'Tutor'}
+// ===== Ruoli e permessi =====
+const PERMS=[
+ {k:'simStatus',short:'Stato simulatori',label:'Cambiare lo stato dei simulatori',hint:'Senza questo permesso può solo segnalare un guasto (stato giallo).'},
+ {k:'sopAdd',short:'Aggiungere SOP',label:'Aggiungere SOP (testo e PDF)'},
+ {k:'sopEdit',short:'Modificare SOP',label:'Modificare le SOP esistenti'},
+ {k:'sopDelete',short:'Eliminare SOP',label:'Eliminare SOP'},
+ {k:'checklistEdit',short:'Modificare checklist',label:'Modificare le checklist (punti e PDF)'}
+];
+const allPerms=()=>Object.fromEntries(PERMS.map(p=>[p.k,true]));
+const defaultRoles=()=>[
+ {id:'tutor',name:'Tutor',builtin:true,perms:{}},
+ {id:'supervisor',name:'Supervisor',builtin:true,perms:allPerms()},
+ {id:'admin',name:'Amministratore',builtin:true,perms:allPerms()}
+];
+let roles=defaultRoles();
+function normalizeRoles(saved){
+  let list=Array.isArray(saved)?saved.map(r=>({...r,perms:{...(r.perms||{})}})):[];
+  defaultRoles().forEach((d,i)=>{if(!list.find(r=>r.id===d.id))list.splice(Math.min(i,list.length),0,d)});
+  list.forEach(r=>{if(['tutor','supervisor','admin'].includes(r.id))r.builtin=true});
+  const admin=list.find(r=>r.id==='admin');admin.perms=allPerms();admin.name='Amministratore';
+  return [...list.filter(r=>r.id!=='admin'),admin];
+}
+function roleLabel(r){const x=roles.find(y=>y.id===r);return x?x.name:(r||'—')}
+function can(perm){
+  if(!currentUser)return false;
+  if(currentUser.role==='admin')return true;
+  const r=roles.find(x=>x.id===currentUser.role);
+  return !!(r&&r.perms&&r.perms[perm]);
+}
+function roleOptions(sel){return roles.map(r=>`<option value="${esc(r.id)}" ${r.id===sel?'selected':''}>${esc(r.name)}</option>`).join('')}
+async function saveRoles(){
+  try{await window.dastyDb.saveCentro({roles});}
+  catch(e){console.error(e);alert('Errore nel salvataggio su Firestore.');throw e}
+}
+function renderRoles(){
+  if(!$('rolesTable'))return;
+  $('rolesTable').innerHTML=roles.map((r,i)=>{
+    const n=users.filter(u=>u.role===r.id).length;
+    const on=PERMS.filter(p=>r.perms&&r.perms[p.k]);
+    const chips=r.id==='admin'?'<span class="permchip">Tutti i poteri + gestione accessi e ruoli</span>':on.length?on.map(p=>`<span class="permchip">${esc(p.short)}</span>`).join(''):'<span class="muted">Solo consultazione e segnalazione guasti</span>';
+    const last=roles.length-2; // ultimo ruolo non-admin
+    const acts=r.id==='admin'?'<span class="muted">Fisso</span>':`<button class="btn small roleUp" data-i="${i}" ${i===0?'disabled':''} title="Alza livello">↑</button> <button class="btn small roleDown" data-i="${i}" ${i>=last?'disabled':''} title="Abbassa livello">↓</button> <button class="btn small editRole" data-i="${i}">Modifica</button>${r.builtin?'':` <button class="btn small danger deleteRole" data-i="${i}">Elimina</button>`}`;
+    return `<tr><td>${i+1}</td><td><span class="badge ${esc(r.id)}">${esc(r.name)}</span></td><td><div class="permchips">${chips}</div></td><td>${n}</td><td>${acts}</td></tr>`;
+  }).join('');
+}
+function openRoleEditor(idx){
+  const r=idx==null?{id:'',name:'',perms:{}}:roles[idx];
+  openModal(`<h3>${idx==null?'Nuovo ruolo':'Modifica ruolo'}</h3>${r.builtin?`<div class="muted" style="margin-bottom:10px">Ruolo di base: il nome non si può cambiare, i permessi sì.</div>`:`<label class="label">Nome del ruolo</label><input id="roleName" value="${esc(r.name)}" placeholder="Es. Responsabile istruttori">`}<label class="label" style="margin-top:14px">Cosa può fare</label>${PERMS.map(p=>`<label class="permrow"><input type="checkbox" class="rolePerm" data-k="${p.k}" ${r.perms&&r.perms[p.k]?'checked':''}><span><b>${esc(p.label)}</b>${p.hint?`<small>${esc(p.hint)}</small>`:''}</span></label>`).join('')}<div class="notice" style="margin-top:12px">Gestione accessi e ruoli resta riservata all'Amministratore.</div><div class="actions"><button id="saveRole" class="btn primary">Salva ruolo</button><button id="closeModal" class="btn">Annulla</button></div>`);
+  $('saveRole').onclick=async()=>{
+    const perms={};document.querySelectorAll('.rolePerm').forEach(c=>{if(c.checked)perms[c.dataset.k]=true});
+    if(idx==null){
+      const name=$('roleName').value.trim();
+      if(!name){alert('Dai un nome al ruolo.');return}
+      if(roles.some(x=>x.name.toLowerCase()===name.toLowerCase())){alert('Esiste già un ruolo con questo nome.');return}
+      roles.splice(roles.length-1,0,{id:'r'+Date.now().toString(36),name,perms});
+    }else{
+      if(!r.builtin){
+        const name=$('roleName').value.trim();
+        if(!name){alert('Dai un nome al ruolo.');return}
+        if(roles.some((x,j)=>j!==idx&&x.name.toLowerCase()===name.toLowerCase())){alert('Esiste già un ruolo con questo nome.');return}
+        r.name=name;
+      }
+      r.perms=perms;
+    }
+    try{await saveRoles();closeModal();render()}catch(e){}
+  };
+}
 function simCard(s){
 let [c,l]=info(s.status);
-let fighters=s.id==='caccia'?`<div class="caccia-grid">${s.fighters.map((f,i)=>{let [fc,fl]=info(f.status);return `<div class="caccia-item"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(f.name)}</b><span class="status" style="color:${fc}"><i class="dot" style="background:${fc}"></i>${fl}</span></div>${f.comment?`<div class="note">${esc(f.comment)}</div>`:''}<div class="actions">${currentUser.role==='tutor'?`<button class="btn small reportCaccia" data-id="${s.id}" data-fighter="${i}">Segnala</button>`:`<button class="btn small changeCaccia" data-id="${s.id}" data-fighter="${i}">Modifica stato</button>`}</div></div>`}).join('')}</div>`:'';
+let fighters=s.id==='caccia'?`<div class="caccia-grid">${s.fighters.map((f,i)=>{let [fc,fl]=info(f.status);return `<div class="caccia-item"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(f.name)}</b><span class="status" style="color:${fc}"><i class="dot" style="background:${fc}"></i>${fl}</span></div>${f.comment?`<div class="note">${esc(f.comment)}</div>`:''}<div class="actions">${!can('simStatus')?`<button class="btn small reportCaccia" data-id="${s.id}" data-fighter="${i}">Segnala</button>`:`<button class="btn small changeCaccia" data-id="${s.id}" data-fighter="${i}">Modifica stato</button>`}</div></div>`}).join('')}</div>`:'';
 return `<article class="card"${isFighterSim(s)?' style="grid-column:1/-1"':''}><div class="simtop"><div><div class="simname-row">${ic(simIconKey(s),25)}<div class="simname">${esc(s.name)}</div></div><div class="type">${esc(s.type)}</div></div><div class="status" style="color:${c}"><i class="dot" style="background:${c}"></i>${l}</div></div>
 ${fighters}${s.comment?`<div class="note"><b>Nota:</b> ${esc(s.comment)}</div>`:''}
-<div class="actions"><button class="btn details" data-id="${s.id}">Dettagli</button>${s.id!=='caccia'?(currentUser.role==='tutor'?`<button class="btn report" data-id="${s.id}">Segnala guasto</button>`:`<button class="btn change" data-id="${s.id}">Modifica stato</button>`):''}</div></article>`;
+<div class="actions"><button class="btn details" data-id="${s.id}">Dettagli</button>${s.id!=='caccia'?(!can('simStatus')?`<button class="btn report" data-id="${s.id}">Segnala guasto</button>`:`<button class="btn change" data-id="${s.id}">Modifica stato</button>`):''}</div></article>`;
 }
 function render(){
-$('roleLabel').textContent=`${roleLabel(currentUser.role)} · accesso ${currentUser.role==='tutor'?'limitato':currentUser.role==='supervisor'?'completo':'amministratore'}`;
+$('roleLabel').textContent=roleLabel(currentUser.role)+' · '+(currentUser.name||currentUser.code);
 $('usersNav').classList.toggle('hidden',currentUser.role!=='admin');
-$('newSop').classList.toggle('hidden',currentUser.role==='tutor');
-$('editChecklist').classList.toggle('hidden',currentUser.role==='tutor');
+$('newSop').classList.toggle('hidden',!can('sopAdd'));
+$('editChecklist').classList.toggle('hidden',!can('checklistEdit'));
 $('stats').innerHTML=sims.map(s=>`<div class="stat"><small>${esc(s.name)}</small><b style="color:${info(s.status)[0]}">${info(s.status)[1]}</b></div>`).join('');
 $('simGrid').innerHTML=sortedForDisplay(sims).map(simCard).join('');
 if($('sopFilterSim')&&!$('sopFilterSim').dataset.filled){$('sopFilterSim').insertAdjacentHTML('beforeend',sopScopeList().map(s=>`<option value="${esc(s.name)}">${esc(s.name)}</option>`).join(''));$('sopFilterSim').dataset.filled='1'}
 renderSopList();
 $('checkList').innerHTML=sims.map(s=>`<button class="card" style="text-align:left" data-check="${s.id}"><div class="simname-row">${ic(simIconKey(s),22)}<b>${esc(s.name)}</b></div><div class="muted" style="margin-top:5px">Checklist di accensione${s.checkPdf?'<span class="pdfbadge">PDF</span>':''}${s.check.length?' · '+s.check.length+' punti':''}</div></button>`).join('');
+if(currentUser.role==='admin')renderRoles();
 if(currentUser.role==='admin')$('usersTable').innerHTML=users.map((u,i)=>`<tr><td><b>${esc(u.code)}</b></td><td>${esc(u.name)}</td><td><span class="badge ${u.role}">${roleLabel(u.role)}</span></td><td>••••••</td><td><button class="btn small editUser" data-i="${i}">Modifica</button> ${u.code!=='dastyadmin'?`<button class="btn small danger deleteUser" data-i="${i}">Elimina</button>`:''}</td></tr>`).join('');
 $('accName').textContent=currentUser.name||'—';
 $('accCode').textContent=currentUser.code;
@@ -415,8 +494,8 @@ let list=sops.map((x,i)=>({...x,_i:i}))
   .filter(x=>!simF||x.sim===simF)
   .filter(x=>!kw||(x.title||'').toLowerCase().includes(kw)||(x.code||'').toLowerCase().includes(kw)||(x.text||'').toLowerCase().includes(kw)||(x.pdf&&x.pdf.name||'').toLowerCase().includes(kw))
   .sort((a,b)=>(a.sim||'').localeCompare(b.sim||'')||(a.code||'').localeCompare(b.code||''));
-let canEdit=currentUser.role!=='tutor';
-$('sopList').innerHTML=list.length?list.map(x=>`<article class="card"><div class="sop"><div><div class="simname-row">${ic('sop',18)}<b>${x.code?`<span class="muted">${esc(x.code)}</span> · `:''}${esc(x.title)}</b>${x.pdf?'<span class="pdfbadge">PDF</span>':''}</div><div class="muted">${esc(x.sim)} · Versione ${esc(x.version)}</div></div><div class="actions" style="margin-top:0"><button class="btn small viewSop" data-i="${x._i}">Apri</button>${canEdit?`<button class="btn small editSop" data-i="${x._i}">Modifica</button><button class="btn small danger deleteSop" data-i="${x._i}">Elimina</button>`:''}</div></div><div class="sopbody hidden" id="sopbody${x._i}">${esc(x.text)}</div></article>`).join(''):'<p class="muted">Nessuna SOP trovata.</p>';
+let canEdit=can('sopEdit'),canDel=can('sopDelete');
+$('sopList').innerHTML=list.length?list.map(x=>`<article class="card"><div class="sop"><div><div class="simname-row">${ic('sop',18)}<b>${x.code?`<span class="muted">${esc(x.code)}</span> · `:''}${esc(x.title)}</b>${x.pdf?'<span class="pdfbadge">PDF</span>':''}</div><div class="muted">${esc(x.sim)} · Versione ${esc(x.version)}</div></div><div class="actions" style="margin-top:0"><button class="btn small viewSop" data-i="${x._i}">Apri</button>${canEdit?`<button class="btn small editSop" data-i="${x._i}">Modifica</button>`:''}${canDel?`<button class="btn small danger deleteSop" data-i="${x._i}">Elimina</button>`:''}</div></div><div class="sopbody hidden" id="sopbody${x._i}">${esc(x.text)}</div></article>`).join(''):'<p class="muted">Nessuna SOP trovata.</p>';
 }
 const pageTitles={dashboard:'Dashboard',sop:'SOP',checklist:'Checklist di accensione',utenti:'Gestione accessi',account:'Il mio account'};
 function page(p){['dashboard','sop','checklist','utenti','account'].forEach(x=>$(`${x}Page`).classList.toggle('hidden',x!==p));document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));if($('pageTitle'))$('pageTitle').textContent=pageTitles[p]||''}
@@ -500,7 +579,7 @@ $('cpForm').addEventListener('submit',e=>{
   })();
 });
 document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>page(b.dataset.page)));
-$('newSop').addEventListener('click',()=>{if(currentUser.role==='tutor')return;$('sopForm').classList.remove('hidden');$('sopSim').innerHTML=sopScopeList().map(s=>`<option>${esc(s.name)}</option>`).join('')});
+$('newSop').addEventListener('click',()=>{if(!can('sopAdd'))return;$('sopForm').classList.remove('hidden');$('sopSim').innerHTML=sopScopeList().map(s=>`<option>${esc(s.name)}</option>`).join('')});
 $('cancelSop').addEventListener('click',()=>$('sopForm').classList.add('hidden'));
 $('sopFilterSim').addEventListener('change',renderSopList);
 $('sopFilterText').addEventListener('input',renderSopList);
@@ -519,11 +598,30 @@ $('sopForm').addEventListener('submit',async e=>{
   }catch(err){console.error(err);alert(err.message||'Errore nel caricamento del PDF.')}
   finally{btn.disabled=false;btn.textContent=label}
 });
-$('editChecklist').addEventListener('click',()=>{if(currentUser.role==='tutor')return;openModal(`<h3>Modifica checklist</h3><p class="muted">Seleziona un simulatore per modificare i punti e le azioni risolutive.</p><select id="editCheckSim">${sims.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><div class="actions"><button id="openEditCheck" class="btn primary">Apri</button><button id="closeModal" class="btn">Annulla</button></div>`)});
-$('newUser').addEventListener('click',()=>{if(currentUser.role!=='admin')return;openModal(`<h3>Nuovo utente</h3><input id="uCode" placeholder="Codice, es. antogi"><input id="uName" placeholder="Nome e cognome"><select id="uRole"><option value="tutor">Tutor</option><option value="supervisor">Supervisor</option><option value="admin">Amministratore</option></select><input id="uPass" placeholder="Password"><div class="actions"><button id="saveUser" class="btn primary">Crea utente</button><button id="closeModal" class="btn">Annulla</button></div>`)});
+$('editChecklist').addEventListener('click',()=>{if(!can('checklistEdit'))return;openModal(`<h3>Modifica checklist</h3><p class="muted">Seleziona un simulatore per modificare i punti e le azioni risolutive.</p><select id="editCheckSim">${sims.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><div class="actions"><button id="openEditCheck" class="btn primary">Apri</button><button id="closeModal" class="btn">Annulla</button></div>`)});
+$('newUser').addEventListener('click',()=>{if(currentUser.role!=='admin')return;openModal(`<h3>Nuovo utente</h3><input id="uCode" placeholder="Codice, es. antogi"><input id="uName" placeholder="Nome e cognome"><select id="uRole">${roleOptions('tutor')}</select><input id="uPass" placeholder="Password"><div class="actions"><button id="saveUser" class="btn primary">Crea utente</button><button id="closeModal" class="btn">Annulla</button></div>`)});
 document.addEventListener('click',e=>{
 let b=e.target.closest('button');if(!b)return;
 if(b.dataset.pageOpen){page(b.dataset.pageOpen);return}
+if(b.id==='newRole'){if(currentUser.role==='admin')openRoleEditor(null);return}
+if(b.classList.contains('editRole')){if(currentUser.role==='admin')openRoleEditor(+b.dataset.i);return}
+if(b.classList.contains('roleUp')||b.classList.contains('roleDown')){
+  if(currentUser.role!=='admin')return;
+  const i=+b.dataset.i,j=b.classList.contains('roleUp')?i-1:i+1;
+  if(j<0||j>=roles.length-1)return;
+  [roles[i],roles[j]]=[roles[j],roles[i]];
+  saveRoles().then(render).catch(()=>{});
+  return;
+}
+if(b.classList.contains('deleteRole')){
+  if(currentUser.role!=='admin')return;
+  const r=roles[+b.dataset.i];
+  if(!r||r.builtin)return;
+  const n=users.filter(u=>u.role===r.id).length;
+  if(n){alert(`Il ruolo "${r.name}" è assegnato a ${n} utent${n===1?'e':'i'}. Cambia prima il loro ruolo.`);return}
+  if(confirm(`Eliminare il ruolo "${r.name}"?`)){roles.splice(+b.dataset.i,1);saveRoles().then(render).catch(()=>{})}
+  return;
+}
 if(b.id==='openEditCheck'){let s=sims.find(x=>x.id===$('editCheckSim').value);openChecklistEditor(s);return}
 if(b.id==='saveUser'){
   let code=$('uCode').value.trim().toLowerCase(),name=$('uName').value.trim(),role=$('uRole').value,pass=$('uPass').value;
@@ -537,7 +635,7 @@ if(b.id==='saveUser'){
 }
 if(b.classList.contains('editUser')){
   let u=users[+b.dataset.i];
-  openModal(`<h3>Modifica utente</h3><input id="uName" value="${esc(u.name)}" placeholder="Nome e cognome"><select id="uRole"><option value="tutor" ${u.role==='tutor'?'selected':''}>Tutor</option><option value="supervisor" ${u.role==='supervisor'?'selected':''}>Supervisor</option><option value="admin" ${u.role==='admin'?'selected':''}>Amministratore</option></select><input id="uPass" placeholder="Nuova password (lascia vuoto per non cambiarla)"><div class="actions"><button id="updateUser" class="btn primary">Salva</button><button id="closeModal" class="btn">Annulla</button></div>`);
+  openModal(`<h3>Modifica utente</h3><input id="uName" value="${esc(u.name)}" placeholder="Nome e cognome"><select id="uRole">${roleOptions(u.role)}</select><input id="uPass" placeholder="Nuova password (lascia vuoto per non cambiarla)"><div class="actions"><button id="updateUser" class="btn primary">Salva</button><button id="closeModal" class="btn">Annulla</button></div>`);
   $('updateUser').onclick=()=>{
     u.name=$('uName').value.trim();u.role=$('uRole').value;
     (async()=>{
@@ -563,7 +661,7 @@ if(b.dataset.check){let s=sims.find(x=>x.id===b.dataset.check);if(s)openChecklis
 if(b.id==='closeCheck'){$('checkDetail').classList.add('hidden');revokeCheckBlob();return}
 if(b.classList.contains('viewSop')){let x=sops[+b.dataset.i];if(x&&x.pdf)openSopPdf(x);else $('sopbody'+b.dataset.i).classList.toggle('hidden');return}
 if(b.classList.contains('editSop')){
-  if(currentUser.role==='tutor')return;
+  if(!can('sopEdit'))return;
   let x=sops[+b.dataset.i];
   openModal(`<h3>Modifica SOP</h3><div class="muted" style="margin-bottom:8px">${esc(x.code||'')}</div><input id="eSopTitle" value="${esc(x.title)}" placeholder="Titolo SOP"><select id="eSopSim">${sopScopeList().map(sm=>`<option ${sm.name===x.sim?'selected':''}>${esc(sm.name)}</option>`).join('')}</select><label class="label" style="margin-top:12px">PDF</label>${x.pdf?`<div class="muted" style="margin-bottom:6px">Attuale: ${esc(x.pdf.name)}</div>`:''}<input id="eSopFile" type="file" accept="application/pdf,.pdf"><div class="filehint">${x.pdf?'Scegli un nuovo file per sostituire il PDF.':'Allega un PDF (max 4 MB).'}</div>${x.pdf?`<label class="checkrow" style="margin-top:8px"><input id="eSopRemove" type="checkbox"><span>Rimuovi il PDF</span></label>`:''}<label class="label" style="margin-top:12px">Nota</label><textarea id="eSopText" rows="4" placeholder="Nota che resta sotto al PDF">${esc(x.text)}</textarea><div class="actions"><button id="saveSopEdit" class="btn primary">Salva</button><button id="closeModal" class="btn">Annulla</button></div>`);
   $('saveSopEdit').onclick=async()=>{
@@ -585,15 +683,15 @@ if(b.classList.contains('editSop')){
   return;
 }
 if(b.classList.contains('deleteSop')){
-  if(currentUser.role==='tutor')return;
+  if(!can('sopDelete'))return;
   if(confirm('Eliminare questa SOP?')){const gone=sops.splice(+b.dataset.i,1)[0];save();deletePdfQuiet(gone&&gone.pdf);render();}
   return;
 }
 let s=sims.find(x=>x.id===b.dataset.id),fi=b.dataset.fighter;
-if(b.classList.contains('reportCaccia')||b.classList.contains('changeCaccia')){let f=s.fighters[+fi],supervisor=currentUser.role!=='tutor';openModal(`<h3>${supervisor?'Modifica stato':'Segnala guasto'} — ${esc(f.name)}</h3>${supervisor?`<select id="newStatus"><option value="ok">Funzionante</option><option value="warn">Guasto / Segnalato</option><option value="bad">Non funzionante</option></select>`:`<div class="note">Come Tutor puoi impostare solamente il giallo e descrivere il problema.</div>`}<textarea id="newComment" rows="4" style="margin-top:12px" placeholder="Motivo / commento">${esc(f.comment)}</textarea><div class="actions"><button id="saveState" class="btn primary">Salva</button><button id="closeModal" class="btn">Annulla</button></div>`);$('saveState').onclick=()=>{f.status=supervisor?$('newStatus').value:'warn';f.comment=$('newComment').value.trim();s.status=fightersOverall(s);s.comment='';save();closeModal();render()};return}
+if(b.classList.contains('reportCaccia')||b.classList.contains('changeCaccia')){let f=s.fighters[+fi],supervisor=can('simStatus');openModal(`<h3>${supervisor?'Modifica stato':'Segnala guasto'} — ${esc(f.name)}</h3>${supervisor?`<select id="newStatus"><option value="ok">Funzionante</option><option value="warn">Guasto / Segnalato</option><option value="bad">Non funzionante</option></select>`:`<div class="note">Con il tuo ruolo puoi impostare solamente il giallo e descrivere il problema.</div>`}<textarea id="newComment" rows="4" style="margin-top:12px" placeholder="Motivo / commento">${esc(f.comment)}</textarea><div class="actions"><button id="saveState" class="btn primary">Salva</button><button id="closeModal" class="btn">Annulla</button></div>`);$('saveState').onclick=()=>{f.status=supervisor?$('newStatus').value:'warn';f.comment=$('newComment').value.trim();s.status=fightersOverall(s);s.comment='';save();closeModal();render()};return}
 if(!s)return;
 if(b.classList.contains('details')){let extra=s.id==='caccia'?`<div class="caccia-grid">${s.fighters.map(f=>{let [fc,fl]=info(f.status);return `<div class="caccia-item"><b>${esc(f.name)}</b><div class="status" style="color:${fc};margin-top:5px"><i class="dot" style="background:${fc}"></i>${fl}</div>${f.comment?`<div class="note">${esc(f.comment)}</div>`:''}</div>`}).join('')}</div>`:'';openModal(`<h2 class="simname-row">${ic(simIconKey(s),26)}${esc(s.name)}</h2><p class="muted">${esc(s.type)}</p><div class="note"><b>Stato generale:</b> <span style="color:${info(s.status)[0]}">${info(s.status)[1]}</span>${s.comment?`<br><b>Nota:</b> ${esc(s.comment)}`:''}</div>${extra}<button id="closeModal" class="btn" style="margin-top:14px">Chiudi</button>`);return}
-if(b.classList.contains('report')||b.classList.contains('change')){let supervisor=currentUser.role!=='tutor';openModal(`<h3>${supervisor?'Modifica stato':'Segnala guasto'} — ${esc(s.name)}</h3>${supervisor?`<select id="newStatus"><option value="ok">Funzionante</option><option value="warn">Guasto / Segnalato</option><option value="bad">Non funzionante</option></select>`:`<div class="note">Come Tutor puoi impostare solamente lo stato giallo e descrivere il problema.</div>`}<textarea id="newComment" rows="4" style="margin-top:12px" placeholder="Motivo / commento">${esc(s.comment)}</textarea><div class="actions"><button id="saveState" class="btn primary">Salva</button><button id="closeModal" class="btn">Annulla</button></div>`);$('saveState').onclick=()=>{s.status=supervisor?$('newStatus').value:'warn';s.comment=$('newComment').value.trim();save();closeModal();render()};return}
+if(b.classList.contains('report')||b.classList.contains('change')){let supervisor=can('simStatus');openModal(`<h3>${supervisor?'Modifica stato':'Segnala guasto'} — ${esc(s.name)}</h3>${supervisor?`<select id="newStatus"><option value="ok">Funzionante</option><option value="warn">Guasto / Segnalato</option><option value="bad">Non funzionante</option></select>`:`<div class="note">Con il tuo ruolo puoi impostare solamente lo stato giallo e descrivere il problema.</div>`}<textarea id="newComment" rows="4" style="margin-top:12px" placeholder="Motivo / commento">${esc(s.comment)}</textarea><div class="actions"><button id="saveState" class="btn primary">Salva</button><button id="closeModal" class="btn">Annulla</button></div>`);$('saveState').onclick=()=>{s.status=supervisor?$('newStatus').value:'warn';s.comment=$('newComment').value.trim();save();closeModal();render()};return}
 });
 $('modal').addEventListener('click',e=>{if(e.target===$('modal')||e.target.id==='closeModal')closeModal()});
 $('checkDetail').addEventListener('change',e=>{if(e.target.type==='checkbox'){let all=$('checkDetail').querySelectorAll('input[type=checkbox]'),done=[...all].filter(x=>x.checked).length;let p=$('progress');if(p)p.textContent=`${done} / ${all.length} completati`}});
