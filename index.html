@@ -130,6 +130,10 @@ header.topbar h1{margin:0;font-size:20px}
 .modal{position:fixed;inset:0;background:rgba(8,21,43,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10}
 .modalbox{max-width:560px;width:100%;background:#fff;border-radius:var(--radius-lg);padding:22px;max-height:90vh;overflow:auto;box-shadow:0 30px 70px rgba(0,0,0,.35)}
 .modalbox h3{margin-top:0}
+.modalbox.wide{max-width:960px}
+.pdfframe{width:100%;height:65vh;border:1px solid var(--border);border-radius:10px;background:#f5f7fb;margin-top:12px}
+.pdfbadge{display:inline-flex;align-items:center;gap:5px;background:var(--red-soft);color:var(--red-dark);border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700;margin-left:8px;vertical-align:2px}
+.filehint{font-size:12.5px;color:var(--muted);margin-top:5px}
 
 .notice{padding:12px 14px;border-radius:10px;background:var(--amber-soft);border:1px solid #ecd2a1;font-size:13px;color:#7a4d09}
 
@@ -200,7 +204,7 @@ header.topbar h1{margin:0;font-size:20px}
 
       <section id="sopPage" class="hidden">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
-          <div><h2>SOP</h2><p class="muted">Le SOP sono visibili a tutti; solo i Supervisor possono modificarle.</p></div>
+          <div><h2>SOP</h2><p class="muted">Le SOP sono visibili a tutti; Supervisor e Amministratori possono caricarle (PDF + nota) e modificarle.</p></div>
           <button id="newSop" class="btn primary">+ Nuova SOP</button>
         </div>
         <div class="panel" style="display:flex;gap:12px;flex-wrap:wrap;margin:14px 0">
@@ -210,8 +214,9 @@ header.topbar h1{margin:0;font-size:20px}
         <div id="sopList" style="display:grid;gap:10px"></div>
         <form id="sopForm" class="panel hidden" style="margin-top:15px">
           <h3 style="margin:0">Nuova SOP</h3><input id="sopTitle" required placeholder="Titolo SOP"><select id="sopSim"></select>
-          <textarea id="sopText" required rows="6" placeholder="Testo / procedura"></textarea>
-          <div class="actions"><button class="btn primary">Salva SOP</button><button type="button" id="cancelSop" class="btn">Annulla</button></div>
+          <div><label class="label">Allega PDF</label><input id="sopFile" type="file" accept="application/pdf,.pdf"><div class="filehint">PDF anche di più pagine, max 4 MB.</div></div>
+          <div><label class="label">Nota</label><textarea id="sopText" rows="4" placeholder="Nota che resta sotto al PDF (obbligatoria se non alleghi un PDF)"></textarea></div>
+          <div class="actions"><button id="sopSubmit" class="btn primary">Salva SOP</button><button type="button" id="cancelSop" class="btn">Annulla</button></div>
         </form>
       </section>
 
@@ -262,7 +267,7 @@ header.topbar h1{margin:0;font-size:20px}
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js';
-import { getFirestore, doc, getDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
+import { getFirestore, doc, getDoc, updateDoc, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyCCwyaQa0W40jQyUfsGkBOISpAvPMLvPYU",
@@ -287,6 +292,20 @@ window.dastyDb={
   },
   saveCentro:async(patch)=>{
     await updateDoc(centroRef,patch);
+  },
+  // PDF delle SOP: salvati come testo base64 spezzato in blocchi da ~700 KB
+  // nella collezione "sopfiles" (un documento Firestore non può superare 1 MB).
+  putFile:async(fileId,b64)=>{
+    const CHUNK=700000,n=Math.ceil(b64.length/CHUNK);
+    await Promise.all(Array.from({length:n},(_,i)=>setDoc(doc(db,'sopfiles',fileId+'_'+i),{n:i,total:n,data:b64.slice(i*CHUNK,(i+1)*CHUNK)})));
+    return n;
+  },
+  getFile:async(fileId,n)=>{
+    const parts=await Promise.all(Array.from({length:n},(_,i)=>getDoc(doc(db,'sopfiles',fileId+'_'+i))));
+    return parts.map(p=>{if(!p.exists())throw new Error('PDF incompleto');return p.data().data}).join('');
+  },
+  deleteFile:async(fileId,n)=>{
+    await Promise.all(Array.from({length:n},(_,i)=>deleteDoc(doc(db,'sopfiles',fileId+'_'+i))));
   }
 };
 </script>
@@ -294,11 +313,12 @@ window.dastyDb={
 (()=> {
 // Icone minimal a linea singola (stroke=currentColor), usate al posto delle emoji.
 const ICONS={
-plane:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M4 9l16 3M4 15l16-3M9 20l3-2 3 2"/></svg>',
-dart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>',
-fighter:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L15 11 12 22 9 11Z"/><path d="M4 14l8 2 8-2"/><path d="M10 18l-2.5 3M14 18l2.5 3"/></svg>',
-heli:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h20M12 6v4M7 10h10a3 3 0 013 3v1a5 5 0 01-5 5H9a5 5 0 01-5-5v-1a3 3 0 013-3z"/><path d="M9 19l-2 2m8-2l2 2"/></svg>',
-squad:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v7M6 7l12 2M6 11l12-2M9 15l3-1.5 3 1.5"/><path d="M4 19l3-2M20 19l-3-2"/></svg>',
+plane:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 0 1.6 1.3 1.6 3.2V18l-1.6 4-1.6-4V5.2C10.4 3.3 11 2 12 2z"/><path d="M13.6 9.5l7.6 4.8-.1 2.3-7.5-3.3"/><path d="M10.4 9.5l-7.6 4.8.1 2.3 7.5-3.3"/><path d="M21.2 14.3l.8-2.3M2.8 14.3L2 12"/><path d="M13.6 19l3.2 1.8v1l-3.2-.8M10.4 19l-3.2 1.8v1l3.2-.8"/><path d="M16.3 11.4v3.2M7.7 11.4v3.2" stroke-width="2.6"/></svg>',
+b737:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 0 1.6 1.3 1.6 3.2V18l-1.6 4-1.6-4V5.2C10.4 3.3 11 2 12 2z"/><path d="M13.6 9.5l8 5.2-.6 1.6-7.4-3"/><path d="M10.4 9.5l-8 5.2.6 1.6 7.4-3"/><path d="M13.6 19l3.2 1.8v1l-3.2-.8M10.4 19l-3.2 1.8v1l3.2-.8"/><path d="M16.6 11.6v2.8M7.4 11.6v2.8" stroke-width="2.2"/></svg>',
+a320:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 0 1.6 1.3 1.6 3.2V18l-1.6 4-1.6-4V5.2C10.4 3.3 11 2 12 2z"/><path d="M13.6 9.5l7.6 4.8-.1 2.3-7.5-3.3"/><path d="M10.4 9.5l-7.6 4.8.1 2.3 7.5-3.3"/><path d="M21.2 14.3l.8-2.3M2.8 14.3L2 12"/><path d="M13.6 19l3.2 1.8v1l-3.2-.8M10.4 19l-3.2 1.8v1l3.2-.8"/><path d="M16.3 11.4v3.2M7.7 11.4v3.2" stroke-width="2.6"/></svg>',
+hornet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1.5l1.2 5.5v11.2l-.7 3.8h-1l-.7-3.8V7z"/><path d="M13.2 8.5l1.2 2.6M10.8 8.5l-1.2 2.6"/><path d="M14.4 11.1L21.5 16v2l-8.3-1.2M9.6 11.1L2.5 16v2l8.3-1.2"/><path d="M12.9 19.5l3.3 1.6v.9l-3.4-.5M11.1 19.5l-3.3 1.6v.9l3.4-.5"/></svg>',
+heli:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5h15M10.5 5.5v3"/><path d="M4 13.2c0-2.8 2.3-4.7 5-4.7h4.2c1.3 0 2.3 1 2.3 2.4v2.3z"/><path d="M15.5 10.6l5.5-1.4v2.6l-5.5.7"/><path d="M21 7.2v5.2"/><path d="M4 18.3h12.5M7.5 13.2v5.1M13 13.2v5.1"/><path d="M4 13.2h11.5"/></svg>',
+squad:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1.8l2.4 5-2.4-1-2.4 1z"/><path d="M12 1.8l2.4 5-2.4-1-2.4 1z" transform="translate(-6 6)"/><path d="M12 1.8l2.4 5-2.4-1-2.4 1z" transform="translate(6 6)"/><path d="M12 1.8l2.4 5-2.4-1-2.4 1z" transform="translate(0 12)"/></svg>',
 dashboard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>',
 sop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2h7l4 4v16H7z"/><path d="M14 2v4h4M9 12h6M9 16h6M9 8h3"/></svg>',
 check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3h6v2H9z"/><path d="M8 12l2.5 2.5L16 9"/></svg>',
@@ -307,7 +327,7 @@ logout:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=
 user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c1.2-4 4-6 7.5-6s6.3 2 7.5 6"/></svg>'
 };
 function ic(name,size){return `<span class="icon" style="width:${size||18}px;height:${size||18}px">${ICONS[name]||''}</span>`}
-function simIconKey(s){return s.id==='320'?'dart':s.id==='hornet'?'fighter':s.id==='heli'?'heli':s.id==='caccia'?'squad':'plane'}
+function simIconKey(s){return s.id==='737'?'b737':s.id==='320'?'a320':s.id==='hornet'?'hornet':s.id==='heli'?'heli':s.id==='caccia'?'squad':'plane'}
 document.querySelectorAll('[data-ic]').forEach(el=>{el.innerHTML=ICONS[el.dataset.ic]||''});
 // Hash delle password (SHA-256): evita che restino leggibili in chiaro nel database.
 async function sha256(text){const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('')}
@@ -393,15 +413,43 @@ let simF=$('sopFilterSim')?$('sopFilterSim').value:'';
 let kw=$('sopFilterText')?$('sopFilterText').value.trim().toLowerCase():'';
 let list=sops.map((x,i)=>({...x,_i:i}))
   .filter(x=>!simF||x.sim===simF)
-  .filter(x=>!kw||(x.title||'').toLowerCase().includes(kw)||(x.code||'').toLowerCase().includes(kw)||(x.text||'').toLowerCase().includes(kw))
+  .filter(x=>!kw||(x.title||'').toLowerCase().includes(kw)||(x.code||'').toLowerCase().includes(kw)||(x.text||'').toLowerCase().includes(kw)||(x.pdf&&x.pdf.name||'').toLowerCase().includes(kw))
   .sort((a,b)=>(a.sim||'').localeCompare(b.sim||'')||(a.code||'').localeCompare(b.code||''));
 let canEdit=currentUser.role!=='tutor';
-$('sopList').innerHTML=list.length?list.map(x=>`<article class="card"><div class="sop"><div><div class="simname-row">${ic('sop',18)}<b>${x.code?`<span class="muted">${esc(x.code)}</span> · `:''}${esc(x.title)}</b></div><div class="muted">${esc(x.sim)} · Versione ${esc(x.version)}</div></div><div class="actions" style="margin-top:0"><button class="btn small viewSop" data-i="${x._i}">Apri</button>${canEdit?`<button class="btn small editSop" data-i="${x._i}">Modifica</button><button class="btn small danger deleteSop" data-i="${x._i}">Elimina</button>`:''}</div></div><div class="sopbody hidden" id="sopbody${x._i}">${esc(x.text)}</div></article>`).join(''):'<p class="muted">Nessuna SOP trovata.</p>';
+$('sopList').innerHTML=list.length?list.map(x=>`<article class="card"><div class="sop"><div><div class="simname-row">${ic('sop',18)}<b>${x.code?`<span class="muted">${esc(x.code)}</span> · `:''}${esc(x.title)}</b>${x.pdf?'<span class="pdfbadge">PDF</span>':''}</div><div class="muted">${esc(x.sim)} · Versione ${esc(x.version)}</div></div><div class="actions" style="margin-top:0"><button class="btn small viewSop" data-i="${x._i}">Apri</button>${canEdit?`<button class="btn small editSop" data-i="${x._i}">Modifica</button><button class="btn small danger deleteSop" data-i="${x._i}">Elimina</button>`:''}</div></div><div class="sopbody hidden" id="sopbody${x._i}">${esc(x.text)}</div></article>`).join(''):'<p class="muted">Nessuna SOP trovata.</p>';
 }
 const pageTitles={dashboard:'Dashboard',sop:'SOP',checklist:'Checklist di accensione',utenti:'Gestione accessi',account:'Il mio account'};
 function page(p){['dashboard','sop','checklist','utenti','account'].forEach(x=>$(`${x}Page`).classList.toggle('hidden',x!==p));document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===p));if($('pageTitle'))$('pageTitle').textContent=pageTitles[p]||''}
-function openModal(html){$('modalContent').innerHTML=html;$('modal').classList.remove('hidden')}
-function closeModal(){$('modal').classList.add('hidden')}
+let pdfBlobUrl=null;
+function openModal(html){$('modalContent').classList.remove('wide');$('modalContent').innerHTML=html;$('modal').classList.remove('hidden')}
+function closeModal(){$('modal').classList.add('hidden');if(pdfBlobUrl){URL.revokeObjectURL(pdfBlobUrl);pdfBlobUrl=null}}
+const MAX_PDF=4*1024*1024;
+function fileToBase64(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(r.error);r.readAsDataURL(file)})}
+// Valida e carica un PDF su Firestore; restituisce i metadati da salvare dentro la SOP.
+async function uploadPdf(file){
+  if(file.type!=='application/pdf'&&!/\.pdf$/i.test(file.name))throw new Error('Il file deve essere un PDF.');
+  if(file.size>MAX_PDF)throw new Error('Il PDF supera i 4 MB. Comprimilo e riprova.');
+  const id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const chunks=await window.dastyDb.putFile(id,await fileToBase64(file));
+  return {id,name:file.name,size:file.size,chunks};
+}
+async function deletePdfQuiet(pdf){if(!pdf)return;try{await window.dastyDb.deleteFile(pdf.id,pdf.chunks)}catch(e){console.error(e)}}
+async function openSopPdf(x){
+  openModal(`<h3>${esc(x.title)}</h3><p class="muted">Caricamento PDF…</p>`);
+  $('modalContent').classList.add('wide');
+  try{
+    const bin=atob(await window.dastyDb.getFile(x.pdf.id,x.pdf.chunks));
+    const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+    pdfBlobUrl=URL.createObjectURL(new Blob([arr],{type:'application/pdf'}));
+    $('modalContent').innerHTML=`<h3 class="simname-row">${ic('sop',22)}${x.code?esc(x.code)+' · ':''}${esc(x.title)}</h3><div class="muted">${esc(x.sim)} · Versione ${esc(x.version)} · ${esc(x.pdf.name)}</div>
+<iframe class="pdfframe" src="${pdfBlobUrl}" title="${esc(x.title)}"></iframe>
+<div class="actions"><a class="btn small" href="${pdfBlobUrl}" target="_blank" rel="noopener" style="text-decoration:none">Apri in nuova scheda</a><a class="btn small" href="${pdfBlobUrl}" download="${esc(x.pdf.name)}" style="text-decoration:none">Scarica</a><button id="closeModal" class="btn small">Chiudi</button></div>
+${x.text?`<div class="sopbody">${esc(x.text)}</div>`:''}`;
+  }catch(err){
+    console.error(err);
+    $('modalContent').innerHTML=`<h3>${esc(x.title)}</h3><p class="muted" style="color:var(--red)">Impossibile caricare il PDF.</p>${x.text?`<div class="sopbody">${esc(x.text)}</div>`:''}<button id="closeModal" class="btn" style="margin-top:14px">Chiudi</button>`;
+  }
+}
 $('loginForm').addEventListener('submit',async e=>{
 e.preventDefault();
 const code=$('username').value.trim().toLowerCase();
@@ -456,7 +504,21 @@ $('newSop').addEventListener('click',()=>{if(currentUser.role==='tutor')return;$
 $('cancelSop').addEventListener('click',()=>$('sopForm').classList.add('hidden'));
 $('sopFilterSim').addEventListener('change',renderSopList);
 $('sopFilterText').addEventListener('input',renderSopList);
-$('sopForm').addEventListener('submit',e=>{e.preventDefault();let sim=$('sopSim').value;sops.push({code:nextSopCode(sim),title:$('sopTitle').value.trim(),sim,text:$('sopText').value.trim(),version:'1.0'});$('sopTitle').value='';$('sopText').value='';$('sopForm').classList.add('hidden');save();render()});
+$('sopForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const sim=$('sopSim').value,text=$('sopText').value.trim(),file=$('sopFile').files[0],btn=$('sopSubmit');
+  if(!file&&!text){alert('Allega un PDF oppure scrivi il testo della SOP.');return}
+  btn.disabled=true;const label=btn.textContent;btn.textContent=file?'Caricamento PDF…':'Salvataggio…';
+  try{
+    const pdf=file?await uploadPdf(file):null;
+    const sop={code:nextSopCode(sim),title:$('sopTitle').value.trim(),sim,text,version:'1.0'};
+    if(pdf)sop.pdf=pdf;
+    sops.push(sop);
+    $('sopTitle').value='';$('sopText').value='';$('sopFile').value='';$('sopForm').classList.add('hidden');
+    await save();render();
+  }catch(err){console.error(err);alert(err.message||'Errore nel caricamento del PDF.')}
+  finally{btn.disabled=false;btn.textContent=label}
+});
 $('editChecklist').addEventListener('click',()=>{if(currentUser.role==='tutor')return;openModal(`<h3>Modifica checklist</h3><p class="muted">Seleziona un simulatore per modificare i punti e le azioni risolutive.</p><select id="editCheckSim">${sims.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><div class="actions"><button id="openEditCheck" class="btn primary">Apri</button><button id="closeModal" class="btn">Annulla</button></div>`)});
 $('newUser').addEventListener('click',()=>{if(currentUser.role!=='admin')return;openModal(`<h3>Nuovo utente</h3><input id="uCode" placeholder="Codice, es. antogi"><input id="uName" placeholder="Nome e cognome"><select id="uRole"><option value="tutor">Tutor</option><option value="supervisor">Supervisor</option><option value="admin">Amministratore</option></select><input id="uPass" placeholder="Password"><div class="actions"><button id="saveUser" class="btn primary">Crea utente</button><button id="closeModal" class="btn">Annulla</button></div>`)});
 document.addEventListener('click',e=>{
@@ -499,22 +561,32 @@ if(b.classList.contains('deleteUser')){
 }
 if(b.dataset.check){let s=sims.find(x=>x.id===b.dataset.check);if(s)openChecklistDetail(s);return}
 if(b.id==='closeCheck'){$('checkDetail').classList.add('hidden');return}
-if(b.classList.contains('viewSop')){$('sopbody'+b.dataset.i).classList.toggle('hidden');return}
+if(b.classList.contains('viewSop')){let x=sops[+b.dataset.i];if(x&&x.pdf)openSopPdf(x);else $('sopbody'+b.dataset.i).classList.toggle('hidden');return}
 if(b.classList.contains('editSop')){
   if(currentUser.role==='tutor')return;
   let x=sops[+b.dataset.i];
-  openModal(`<h3>Modifica SOP</h3><div class="muted" style="margin-bottom:8px">${esc(x.code||'')}</div><input id="eSopTitle" value="${esc(x.title)}" placeholder="Titolo SOP"><select id="eSopSim">${sopScopeList().map(sm=>`<option ${sm.name===x.sim?'selected':''}>${esc(sm.name)}</option>`).join('')}</select><textarea id="eSopText" rows="6" placeholder="Testo / procedura">${esc(x.text)}</textarea><div class="actions"><button id="saveSopEdit" class="btn primary">Salva</button><button id="closeModal" class="btn">Annulla</button></div>`);
-  $('saveSopEdit').onclick=()=>{
-    let newSim=$('eSopSim').value;
-    if(newSim!==x.sim)x.code=nextSopCode(newSim);
-    x.sim=newSim;x.title=$('eSopTitle').value.trim();x.text=$('eSopText').value.trim();
-    save();closeModal();render();
+  openModal(`<h3>Modifica SOP</h3><div class="muted" style="margin-bottom:8px">${esc(x.code||'')}</div><input id="eSopTitle" value="${esc(x.title)}" placeholder="Titolo SOP"><select id="eSopSim">${sopScopeList().map(sm=>`<option ${sm.name===x.sim?'selected':''}>${esc(sm.name)}</option>`).join('')}</select><label class="label" style="margin-top:12px">PDF</label>${x.pdf?`<div class="muted" style="margin-bottom:6px">Attuale: ${esc(x.pdf.name)}</div>`:''}<input id="eSopFile" type="file" accept="application/pdf,.pdf"><div class="filehint">${x.pdf?'Scegli un nuovo file per sostituire il PDF.':'Allega un PDF (max 4 MB).'}</div>${x.pdf?`<label class="checkrow" style="margin-top:8px"><input id="eSopRemove" type="checkbox"><span>Rimuovi il PDF</span></label>`:''}<label class="label" style="margin-top:12px">Nota</label><textarea id="eSopText" rows="4" placeholder="Nota che resta sotto al PDF">${esc(x.text)}</textarea><div class="actions"><button id="saveSopEdit" class="btn primary">Salva</button><button id="closeModal" class="btn">Annulla</button></div>`);
+  $('saveSopEdit').onclick=async()=>{
+    const btn=$('saveSopEdit'),file=$('eSopFile').files[0],remove=!!($('eSopRemove')&&$('eSopRemove').checked),text=$('eSopText').value.trim();
+    if(!text&&!file&&(!x.pdf||remove)){alert('Serve almeno un PDF o una nota.');return}
+    btn.disabled=true;btn.textContent=file?'Caricamento PDF…':'Salvataggio…';
+    try{
+      const oldPdf=x.pdf;let newPdf=null;
+      if(file)newPdf=await uploadPdf(file);
+      let newSim=$('eSopSim').value;
+      if(newSim!==x.sim)x.code=nextSopCode(newSim);
+      x.sim=newSim;x.title=$('eSopTitle').value.trim();x.text=text;
+      if(newPdf)x.pdf=newPdf;else if(remove)delete x.pdf;
+      await save();
+      if(oldPdf&&(newPdf||remove))deletePdfQuiet(oldPdf);
+      closeModal();render();
+    }catch(err){console.error(err);alert(err.message||'Errore nel salvataggio.');btn.disabled=false;btn.textContent='Salva'}
   };
   return;
 }
 if(b.classList.contains('deleteSop')){
   if(currentUser.role==='tutor')return;
-  if(confirm('Eliminare questa SOP?')){sops.splice(+b.dataset.i,1);save();render();}
+  if(confirm('Eliminare questa SOP?')){const gone=sops.splice(+b.dataset.i,1)[0];save();deletePdfQuiet(gone&&gone.pdf);render();}
   return;
 }
 let s=sims.find(x=>x.id===b.dataset.id),fi=b.dataset.fighter;
