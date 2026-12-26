@@ -177,6 +177,24 @@ input.colorpick{width:44px;height:34px;padding:2px;border-radius:8px;cursor:poin
   .user-table th,.user-table td{font-size:13px}
   .sop-filters,.panel[style*="flex-wrap"]{flex-direction:column}
 }
+
+/* Accesso: orizzonte artificiale */
+.login:not(.hidden){min-height:100dvh;background:
+ linear-gradient(#f5b301,#f5b301) 50% 50%/min(92vw,720px) 2px no-repeat,
+ repeating-linear-gradient(#ffffff55 0 1px,transparent 1px 36px) 50% 50%/90px 320px no-repeat,
+ linear-gradient(#0b3d78 0,#3f8fd0 49.8%,#fff 50%,#7a4a24 50.2%,#2b190c 100%)}
+.logincard .logo{color:#fff;text-shadow:0 2px 10px #0008}
+.logincard .panel{background:#08152bee;color:#eef3ff;border:1px solid #ffffff2e;box-shadow:0 30px 60px #0007}
+.logincard .panel .label,.logincard .panel .muted,.logincard .linkbtn{color:#b9c8e6}
+.logincard input{background:#fff;color:#1b2436;min-height:44px}
+.peek{font-size:12px;margin-top:4px}
+/* Gestionale */
+body{background:linear-gradient(180deg,#cfd8ea,#e6e8ee 320px) fixed}
+.stats>*{border-top:3px solid var(--navy-600)}
+h1,h2,h3{font-family:'Rajdhani',sans-serif;letter-spacing:.01em}
+.btn{min-height:40px}
+:focus-visible{outline:3px solid #f5b301;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -186,7 +204,7 @@ input.colorpick{width:44px;height:34px;padding:2px;border-radius:8px;cursor:poin
     <div class="logo"><div class="icon" data-ic="plane" style="width:44px;height:44px;color:#fff;margin:0 auto 8px"></div><h1>DASTYFLYSIM</h1><div class="muted">Sim Manager</div></div>
     <div class="panel">
       <form id="loginForm">
-        <div><label class="label">Email</label><input id="loginEmail" type="email" required autocomplete="username" placeholder="nome@email.it"></div>
+        <div><label class="label" for="loginEmail">Email o nickname</label><input id="loginEmail" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="nome@email.it oppure ROSMA"></div>
         <div><label class="label">Password</label><input id="password" type="password" required autocomplete="current-password" placeholder="Password"></div>
         <button class="btn primary">Accedi</button>
         <button type="button" id="forgotBtn" class="linkbtn">Password dimenticata?</button>
@@ -386,7 +404,7 @@ input.colorpick{width:44px;height:34px;padding:2px;border-radius:8px;cursor:poin
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js';
-import { getFirestore, doc, getDoc, getDocs, collection, updateDoc, setDoc, deleteDoc, serverTimestamp, deleteField, runTransaction, writeBatch } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
+import { getFirestore, doc, getDoc, getDocs, collection, updateDoc, setDoc, deleteDoc, serverTimestamp, deleteField, runTransaction, writeBatch, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js';
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, sendPasswordResetEmail, signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js';
 
 const firebaseConfig = {
@@ -496,6 +514,30 @@ Object.assign(window.dastyDb,{
   purgeLegacyUsers:()=>updateDoc(centroRef,{users:deleteField()})
 });
 
+const loginRef=n=>doc(db,'logins',n);
+const ensureLogin=(name,email)=>name&&email?setDoc(loginRef(name),{email}).catch(e=>console.warn('login nickname',e.code)):Promise.resolve();
+window.dastyDb.ensureLogin=ensureLogin;
+window.dastyDb.emailFor=async id=>{
+  id=id.trim();
+  if(id.includes('@'))return id;
+  const key=id.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const s=key&&await getDoc(loginRef(key));
+  if(!s||!s.exists())throw {code:'auth/invalid-credential'};
+  return s.data().email;
+};
+const rename=window.dastyDb.renameUsername,remove=window.dastyDb.deleteProfile;
+window.dastyDb.renameUsername=async(uid,o,n)=>{
+  await rename(uid,o,n);
+  const p=await window.dastyDb.getProfile(uid);
+  await ensureLogin(n,p&&p.email);
+  await deleteDoc(loginRef(o)).catch(console.warn);
+};
+window.dastyDb.deleteProfile=async(uid,name)=>{
+  await remove(uid,name);
+  if(name)await deleteDoc(loginRef(name)).catch(console.warn);
+};
+window.dastyDb.watchCentro=cb=>onSnapshot(centroRef,s=>cb(s.data()||{}),console.error);
+
 window.dastyAuth={
   user:()=>auth.currentUser,
   onChange:cb=>onAuthStateChanged(auth,cb),
@@ -567,6 +609,17 @@ function denormalizeSim(s){return s}
 
 let sims=[],sops=[],notifications=[];
 let centroLoaded=false;
+let remote=null,lastSeen='',unwatch=null;
+function applyRemote(){
+  if(!remote||!currentUser||!$('modal').classList.contains('hidden'))return;
+  const d=remote,key=JSON.stringify([d.sims,d.sops,d.notifications,d.roles]);
+  if(key===lastSeen)return;
+  lastSeen=key;
+  sims=(d.sims||[]).map(normalizeSim);sops=d.sops||[];
+  notifications=Array.isArray(d.notifications)?d.notifications:[];
+  roles=normalizeRoles(d.roles);
+  render();
+}
 async function loadCentro(){
   const data=await window.dastyDb.getCentro();
   sims=(data.sims&&data.sims.length?data.sims:[]).map(normalizeSim);
@@ -875,7 +928,7 @@ function renderNotifications(){
 }
 let pdfBlobUrl=null;
 function openModal(html){$('modalContent').classList.remove('wide');$('modalContent').innerHTML=html;$('modal').classList.remove('hidden')}
-function closeModal(){$('modal').classList.add('hidden');if(pdfBlobUrl){URL.revokeObjectURL(pdfBlobUrl);pdfBlobUrl=null}}
+function closeModal(){$('modal').classList.add('hidden');if(pdfBlobUrl){URL.revokeObjectURL(pdfBlobUrl);pdfBlobUrl=null}setTimeout(applyRemote,0)}
 const MAX_PDF=4*1024*1024;
 function fileToBase64(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(r.error);r.readAsDataURL(file)})}
 // Valida e carica un PDF su Firestore; restituisce i metadati da salvare dentro la SOP.
@@ -908,7 +961,7 @@ const showErrBox=t=>{$('loginInfo').classList.add('hidden');if(t){$('loginError'
 const showInfoBox=t=>{$('loginError').classList.add('hidden');$('loginInfo').textContent=t;$('loginInfo').classList.remove('hidden')};
 function authMsg(err){
   switch(err&&err.code){
-    case 'auth/invalid-credential':case 'auth/wrong-password':case 'auth/user-not-found':case 'auth/invalid-login-credentials':return 'Email o password non validi.';
+    case 'auth/invalid-credential':case 'auth/wrong-password':case 'auth/user-not-found':case 'auth/invalid-login-credentials':return 'Email, nickname o password non validi.';
     case 'auth/email-already-in-use':return 'Esiste già un account con questa email.';
     case 'auth/weak-password':return 'Password troppo corta (minimo 6 caratteri).';
     case 'auth/invalid-email':return 'Indirizzo email non valido.';
@@ -951,18 +1004,22 @@ function showStatusGate(prof){
 let authBusy=false;
 async function handleAuthUser(fbUser){
   if(authBusy)return;
-  if(!fbUser){currentUser=null;showLogin();return}
+  if(!fbUser){if(unwatch)unwatch();unwatch=null;remote=null;lastSeen='';currentUser=null;showLogin();return}
   try{
     const prof=await window.dastyDb.getProfile(fbUser.uid);
     if(!prof){showCompleteGate(fbUser);return}
+    await window.dastyDb.ensureLogin(prof.username,fbUser.email);
     if(prof.status!=='active'){showStatusGate(prof);return}
     currentUser={uid:fbUser.uid,code:prof.username,name:prof.name,email:prof.email,role:prof.role,status:prof.status};
     const data=await loadCentro();
     if(currentUser.role==='admin'){
       await loadUsers();
+      window.dastyDb.listUsers().then(l=>l.forEach(u=>window.dastyDb.ensureLogin(u.username,u.email))).catch(console.warn);
       if(data.users)window.dastyDb.purgeLegacyUsers().catch(console.error);
     }
     await afterLogin();
+    if(unwatch)unwatch();
+    unwatch=window.dastyDb.watchCentro(d=>{remote=d;applyRemote()});
   }catch(err){
     console.error(err);
     currentUser=null;
@@ -974,13 +1031,13 @@ async function handleAuthUser(fbUser){
 
 $('loginForm').addEventListener('submit',async e=>{
   e.preventDefault();showErrBox('');
-  try{await window.dastyAuth.login($('loginEmail').value.trim(),$('password').value)}
+  try{await window.dastyAuth.login(await window.dastyDb.emailFor($('loginEmail').value),$('password').value)}
   catch(err){console.error(err);showErrBox(authMsg(err))}
 });
 $('forgotBtn').addEventListener('click',async()=>{
-  const email=$('loginEmail').value.trim();
-  if(!email){showErrBox('Scrivi prima la tua email nel campo qui sopra.');return}
-  try{await window.dastyAuth.reset(email);showInfoBox('Se l\'indirizzo è registrato, riceverai una email per reimpostare la password.')}
+  let email=$('loginEmail').value.trim();
+  if(!email){showErrBox('Scrivi prima email o nickname nel campo qui sopra.');return}
+  try{email=await window.dastyDb.emailFor(email);await window.dastyAuth.reset(email);showInfoBox('Se l\'indirizzo è registrato, riceverai una email per reimpostare la password.')}
   catch(err){console.error(err);showErrBox(authMsg(err))}
 });
 $('googleBtn').addEventListener('click',async()=>{
@@ -1302,6 +1359,12 @@ async function afterLogin(){
   render();
 }
 // Avvio: Firebase Authentication ripristina da solo la sessione già aperta.
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').classList.contains('hidden'))closeModal()});
+document.querySelectorAll('#login input[type=password]').forEach(i=>{
+  const b=document.createElement('button');b.type='button';b.className='linkbtn peek';b.textContent='Mostra password';
+  b.onclick=()=>{const s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'Nascondi password':'Mostra password'};
+  i.after(b);
+});
 function bootAuth(){window.dastyAuth.onChange(u=>handleAuthUser(u))}
 if(window.dastyAuth)bootAuth();else window.addEventListener('dasty-ready',bootAuth,{once:true});
 })();
