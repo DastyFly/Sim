@@ -195,6 +195,30 @@ h1,h2,h3{font-family:'Rajdhani',sans-serif;letter-spacing:.01em}
 .btn{min-height:40px}
 :focus-visible{outline:3px solid #f5b301;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Tema "cockpit" */
+body{background:var(--bg)!important}
+.sidebar{background:linear-gradient(175deg,#0f2a55,#060f20)}
+.nav{min-height:44px}
+.nav.active{background:#f5b301;color:#08152b;font-weight:800}
+.panel,.card{border-radius:6px 18px 6px 18px}
+#simGrid .card{border-top:4px solid var(--state,#178a53)}
+.simname{font-size:22px}
+.btn{font-weight:700}
+input,select,textarea{border-radius:10px;min-height:42px}
+.hero{display:flex;gap:18px;align-items:center;padding:18px;margin-bottom:16px;color:#fff;border-radius:6px 24px;background:linear-gradient(115deg,#08152b,#1a4080)}
+.gauge{width:96px;height:96px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#f5b301 calc(var(--p)*1%),#ffffff26 0)}
+.gauge b{width:76px;height:76px;border-radius:50%;background:#0b1c3a;display:grid;place-items:center;font:700 26px Rajdhani,sans-serif}
+.hero h2{margin:0 0 4px;font-size:24px;color:#fff}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.tools input{flex:1;min-width:180px}
+.tools .on{background:#08152b;color:#fff}
+.toasts{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:99;display:grid;gap:8px;max-width:min(360px,90vw)}
+.toasts div{background:#08152b;color:#fff;padding:12px 16px;border-radius:10px;border-left:5px solid #f5b301;box-shadow:0 10px 30px #0006}
+[data-theme=dark]{--bg:#07101f;--panel:#101d35;--border:#263a5e;--border-soft:#1d2d4b;--text:#e8eefc;--muted:#a9b7d4;--sky:#8ab4ff;--red-soft:#3a1620;--sky-soft:#172a4d;color-scheme:dark}
+[data-theme=dark] :is(.btn:not(.primary),input,select,textarea,header.topbar,table){background:var(--panel);color:var(--text)}
+[data-theme=dark] :is(.simname,h1,h2,h3){color:var(--text)}
+[data-theme=dark] .logincard input{background:#fff;color:#1b2436}
 </style>
 </head>
 <body>
@@ -433,6 +457,9 @@ window.dastyDb={
   saveCentro:async(patch)=>{
     await updateDoc(centroRef,patch);
   },
+  mergeCentro:async fn=>{
+    await runTransaction(db,async tx=>{const s=await tx.get(centroRef);tx.update(centroRef,fn(s.data()||{}))});
+  },
   // Presenza online: campo "presence.<utente>" dentro lo stesso documento (nessuna nuova regola necessaria).
   touch:async(key,clear)=>{
     await updateDoc(centroRef,{['presence.'+key]:clear?deleteField():serverTimestamp()});
@@ -618,6 +645,7 @@ function applyRemote(){
   sims=(d.sims||[]).map(normalizeSim);sops=d.sops||[];
   notifications=Array.isArray(d.notifications)?d.notifications:[];
   roles=normalizeRoles(d.roles);
+  base=copy({sims,sops,notifications});
   render();
 }
 async function loadCentro(){
@@ -626,14 +654,37 @@ async function loadCentro(){
   sops=data.sops||[];
   notifications=Array.isArray(data.notifications)?data.notifications:[];
   roles=normalizeRoles(data.roles);
+  base=copy({sims,sops,notifications});
   centroLoaded=true;
   return data;
 }
+let base={sims:[],sops:[],notifications:[]};
+const copy=v=>JSON.parse(JSON.stringify(v));
+const stable=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort()):x);
+const same=(a,b)=>stable(a)===stable(b);
+const keyOf=x=>x.id||x.code+'|'+x.title;
+// Applica sul dato del server solo ciò che è cambiato qui (da b a l).
+function merge(b,l,r){
+  const B=new Map(b.map(x=>[keyOf(x),x])),L=new Map(l.map(x=>[keyOf(x),x])),R=new Set(r.map(keyOf));
+  const out=[];
+  for(const x of r){
+    const k=keyOf(x),o=B.get(k),m=L.get(k);
+    if(!m){if(!o||!same(o,x))out.push(x);continue}
+    const n={...x};
+    for(const f of new Set([...Object.keys(m),...Object.keys(o||{})]))
+      if(!o||!same(o[f],m[f])){if(m[f]===undefined)delete n[f];else n[f]=m[f]}
+    out.push(n);
+  }
+  for(const m of l){const k=keyOf(m),o=B.get(k);if(!R.has(k)&&(!o||!same(o,m)))out.push(m)}
+  return out;
+}
 async function save(){
   if(currentUser&&currentUser.demo)return;
+  const before=base,local=copy({sims:sims.map(denormalizeSim),sops,notifications});
+  base=local;
   try{
-    await window.dastyDb.saveCentro({sims:sims.map(denormalizeSim),sops,notifications});
-  }catch(e){console.error(e);alert('Errore nel salvataggio su Firestore.');}
+    await window.dastyDb.mergeCentro(remoteData=>Object.fromEntries(Object.keys(local).map(k=>[k,merge(before[k],local[k],k==='sims'?(remoteData[k]||[]).map(normalizeSim):remoteData[k]||[])])));
+  }catch(e){console.error(e);if(base===local)base=before;alert('Modifica NON salvata: controlla la connessione e ripeti.');}
 }
 let currentUser=null;
 function info(st){return st==='ok'?['var(--green)','Funzionante']:st==='warn'?['var(--yellow)','Guasto / Segnalato']:['var(--red)','Non funzionante']}
@@ -841,7 +892,7 @@ renderNotifications();
 $('checkList').innerHTML=sims.map(s=>`<button class="card" style="text-align:left" data-check="${s.id}"><div class="simname-row">${ic(simIconKey(s),22)}<b>${esc(s.name)}</b></div><div class="muted" style="margin-top:5px">Checklist di accensione${s.checkPdf?'<span class="pdfbadge">PDF</span>':''}${s.check.length?' · '+s.check.length+' punti':''}</div></button>`).join('');
 if(currentUser.role==='admin'){renderRoles();updateSortArrows();}
 if(currentUser.role==='admin'){$('usersTable').innerHTML=sortedUsers().map(({u,i})=>userRow(u,i)).join('');const pend=users.filter(u=>u.status==='pending').length;$('usersNav').lastElementChild.textContent='Accessi'+(pend?` (${pend})`:'');}
-paintPresence();
+paintPresence();enhance();
 $('accName').textContent=currentUser.name||'—';
 $('accCode').textContent=currentUser.code;
 $('accEmail').textContent=currentUser.email||'—';
@@ -1365,6 +1416,62 @@ document.querySelectorAll('#login input[type=password]').forEach(i=>{
   b.onclick=()=>{const s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'Nascondi password':'Mostra password'};
   i.after(b);
 });
+// Icone nuove a due toni
+const svg=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const soft='fill="currentColor" fill-opacity=".22"';
+Object.assign(ICONS,{
+dashboard:svg(`<path ${soft} d="M3 16a9 9 0 0118 0v3H3z"/><path d="M12 16l4-5M6 16h1M17 16h1M12 10v1"/>`),
+sop:svg(`<path ${soft} d="M4 4h6a2 2 0 012 2v15a3 3 0 00-3-2H4zM20 4h-6a2 2 0 00-2 2v15a3 3 0 013-2h5z"/>`),
+check:svg(`<rect ${soft} x="4" y="4" width="16" height="17" rx="3"/><path d="M9 3h6v3H9zM8 13l3 3 5-6"/>`),
+bell:svg(`<path ${soft} d="M6 17V10a6 6 0 0112 0v7l2 1H4z"/><path d="M10 21h4M12 2v2"/>`),
+user:svg(`<circle ${soft} cx="12" cy="8" r="4"/><path ${soft} d="M4 21c0-4 4-6 8-6s8 2 8 6z"/>`)
+});
+document.querySelectorAll('[data-ic]').forEach(el=>{el.innerHTML=ICONS[el.dataset.ic]||el.innerHTML});
+const toasts=document.body.appendChild(Object.assign(document.createElement('div'),{className:'toasts'}));
+toasts.setAttribute('role','status');
+function toast(m){const t=toasts.appendChild(document.createElement('div'));t.textContent=m;setTimeout(()=>t.remove(),5000)}
+window.alert=toast;
+addEventListener('offline',()=>toast('Sei offline: le modifiche non sono ancora al sicuro.'));
+addEventListener('online',()=>toast('Connessione ripristinata.'));
+const setTheme=t=>{document.documentElement.dataset.theme=t;try{localStorage.setItem('tema',t)}catch(e){}};
+let saved;try{saved=localStorage.getItem('tema')}catch(e){}
+setTheme(saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+let onlyBad=false,hero,tools;
+function filterCards(){
+  const q=tools.querySelector('input').value.toLowerCase();
+  const list=sortedForDisplay(sims);
+  [...$('simGrid').children].forEach((el,i)=>{
+    const s=list[i];if(!s)return;
+    const bad=s.status!=='ok'||(s.fighters||[]).some(f=>f.status!=='ok');
+    el.style.setProperty('--state',info(s.status)[0]);
+    el.hidden=(onlyBad&&!bad)||!el.textContent.toLowerCase().includes(q);
+  });
+}
+function exportCsv(){
+  const cell=v=>{v=String(v||'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+  const rows=[['Simulatore','Stato','Nota']];
+  sims.forEach(s=>(s.fighters||[s]).forEach(x=>rows.push([x===s?s.name:s.name+' '+x.name,info(x.status)[1],x.comment])));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\n')],{type:'text/csv'}));
+  a.download='stato-simulatori.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function enhance(){
+  if(!hero){
+    hero=Object.assign(document.createElement('section'),{className:'hero'});
+    tools=Object.assign(document.createElement('div'),{className:'tools'});
+    tools.innerHTML='<input type="search" placeholder="Cerca un simulatore o una nota" aria-label="Cerca"><button class="btn" data-a="bad">Solo problemi</button><button class="btn" data-a="csv">Esporta CSV</button><button class="btn" data-a="theme">Chiaro / scuro</button>';
+    $('stats').before(hero);$('simGrid').before(tools);
+    tools.oninput=filterCards;
+    tools.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.a==='bad'){onlyBad=!onlyBad;b.classList.toggle('on',onlyBad);filterCards()}
+      if(b.dataset.a==='csv')exportCsv();
+      if(b.dataset.a==='theme')setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+    };
+  }
+  const all=sims.flatMap(s=>s.fighters||[s]),ok=all.filter(x=>x.status==='ok').length,p=all.length?Math.round(ok/all.length*100):0;
+  hero.innerHTML=`<div class="gauge" style="--p:${p}"><b>${p}%</b></div><div><h2>Prontezza del centro</h2><div>${ok} postazioni operative su ${all.length}${all.length-ok?', '+(all.length-ok)+' da controllare':''}</div></div>`;
+  filterCards();
+}
 function bootAuth(){window.dastyAuth.onChange(u=>handleAuthUser(u))}
 if(window.dastyAuth)bootAuth();else window.addEventListener('dasty-ready',bootAuth,{once:true});
 })();
