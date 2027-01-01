@@ -429,7 +429,7 @@ html[data-c-bg] body{background:var(--c-bg)!important}
 <label><input type="radio" name="tema" value="light"> Chiaro</label><label><input type="radio" name="tema" value="dark"> Scuro</label><label><input type="radio" name="tema" value="auto"> Automatico (come il dispositivo)</label></fieldset></div>
 <div class="panel" style="padding:20px;margin-top:16px"><h2>I tuoi colori</h2><p class="muted">Valgono solo su questo dispositivo.</p><div id="presets" class="tools"></div><div id="pickers"></div><button type="button" class="btn" id="resetColors">Ripristina colori originali</button></div><div id="settingsPw" style="margin-top:16px"></div></section>
 <section id="guastiPage" class="hidden"><div class="tools"><button type="button" class="btn primary" data-fault="">Segnala guasto</button></div>
-<div class="tools" id="report"><label>Dal <input type="date" id="rFrom"></label><label>Al <input type="date" id="rTo"></label><button type="button" class="btn" id="rCsv">Scarica report (Excel)</button><button type="button" class="btn" id="rPrint">Stampa o salva PDF</button></div><div id="faultList"></div></section>
+<div class="tools" id="report"><label>Dal <input type="date" id="rFrom"></label><label>Al <input type="date" id="rTo"></label><label>Categoria <select id="rCat"></select></label><button type="button" class="btn" id="cats">Gestisci categorie</button><button type="button" class="btn" id="rCsv">Scarica report (Excel)</button><button type="button" class="btn" id="rPrint">Stampa o salva PDF</button></div><p class="muted" id="catCount"></p><div id="faultList"></div></section>
 <section id="accountPage" class="hidden">
         <h2>Il mio account</h2><p class="muted">Dati del tuo profilo e cambio password.</p>
         <div class="panel" style="max-width:420px">
@@ -600,6 +600,7 @@ window.dastyDb.deleteProfile=async(uid,name)=>{
 };
 const sign=async()=>{const u=getAuth().currentUser,d=(await getDoc(doc(db,'users',u.uid))).data();return {uid:u.uid,name:d.name+' ('+(d.username||'')+')'}};
 window.dastyFaults={
+  classify:(id,category)=>updateDoc(doc(db,'faults',id),{category}),
   edit:async(id,old,patch)=>{
     const s=await sign(),solved=('status' in patch||'resolution' in patch)?{solvedBy:s.name,solvedByUid:s.uid,solvedAt:serverTimestamp()}:{};
     const prev={by:s.name,at:new Date().toISOString(),text:old.text,when:old.when,status:old.status,resolution:old.resolution||'',solvedBy:old.solvedBy||''};
@@ -609,7 +610,7 @@ window.dastyFaults={
   solve:async(id,resolution,done)=>{const s=await sign();await updateDoc(doc(db,'faults',id),{resolution,status:done?'resolved':'open',solvedBy:s.name,solvedByUid:s.uid,solvedAt:serverTimestamp()})}
 };
 window.dastyDb.watchCentro=cb=>{
-  const a=onSnapshot(centroRef,s=>cb(s.data()||{}),console.error);
+  const a=onSnapshot(centroRef,s=>{const d=s.data()||{};window.onCats(d.categorie);cb(d)},console.error);
   const b=onSnapshot(collection(db,'faults'),s=>window.onFaults(s.docs.map(d=>({id:d.id,...d.data()}))),e=>{console.error(e);alert('Registro guasti non accessibile: pubblica le nuove regole Firebase.')});
   return ()=>{a();b()};
 };
@@ -1562,11 +1563,35 @@ const pad=n=>String(n).padStart(2,'0');
 const localNow=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
 const fmt=v=>{if(!v)return 'in invio';const d=v.toDate?v.toDate():new Date(v);return d.toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})};
 const me=()=>`${currentUser.name||'Demo'}${currentUser.username?' ('+currentUser.username+')':''}`;
-const inPeriod=()=>faults.filter(f=>{const d=String(f.when).slice(0,10);return (!$('rFrom').value||d>=$('rFrom').value)&&(!$('rTo').value||d<=$('rTo').value)});
+let cats=['Hardware','Software','Visuale','Audio','Comandi di volo','Altro'].map((name,i)=>({id:'c'+i,name}));
+const catOf=f=>cats.find(c=>c.id===f.category)?.id||'';
+const catName=f=>cats.find(c=>c.id===f.category)?.name||'Senza categoria';
+const catOptions=(sel,first)=>first+cats.map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${esc(c.name)}</option>`).join('');
+window.onCats=l=>{if(!Array.isArray(l))return;cats=l;drawFaults()};
+function manageCats(){
+  const row=c=>`<div class="tools catrow" data-id="${esc(c.id)}"><input value="${esc(c.name)}" maxlength="40" aria-label="Nome categoria"><button type="button" class="btn">Togli</button></div>`;
+  openModal(`<h3>Categorie dei guasti</h3><div id="catRows">${cats.map(row).join('')}</div><div class="tools"><button type="button" class="btn" id="catAdd">Aggiungi categoria</button><button type="button" class="btn primary" id="catSave">Salva</button></div>`);
+  $('catRows').onclick=e=>{if(e.target.tagName==='BUTTON')e.target.closest('.catrow').remove()};
+  $('catAdd').onclick=()=>$('catRows').insertAdjacentHTML('beforeend',row({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:''}));
+  $('catSave').onclick=async()=>{
+    const list=[...$('catRows').children].map(r=>({id:r.dataset.id,name:r.querySelector('input').value.trim()})).filter(c=>c.name);
+    try{if(!currentUser.demo)await window.dastyDb.saveCentro({categorie:list})}catch(e){console.error(e);alert('Categorie NON salvate. Controlla le regole Firebase.');return}
+    cats=list;closeModal();drawFaults();alert('Categorie salvate.');
+  };
+}
+document.addEventListener('change',async e=>{
+  if(e.target.id==='rCat')drawFaults();
+  const id=e.target.dataset.cat;if(!id)return;
+  const category=e.target.value;e.target.blur();
+  try{if(currentUser.demo)faults.find(f=>f.id===id).category=category;else await window.dastyFaults.classify(id,category)}catch(x){console.error(x);alert('Categoria NON salvata.')}
+  drawFaults();
+});
+document.addEventListener('click',e=>{if(e.target.id==='cats'&&can('faultSolve'))manageCats()});
+const inPeriod=()=>faults.filter(f=>{if($('rCat').value&&(catOf(f)||'none')!==$('rCat').value)return false;const d=String(f.when).slice(0,10);return (!$('rFrom').value||d>=$('rFrom').value)&&(!$('rTo').value||d<=$('rTo').value)});
 function reportCsv(){
   const cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
-  const rows=[['Simulatore','Stato','Accaduto il','Problema','Segnalato da','Segnalato il','Note risolutive','Firma soluzione','Data soluzione','Modifiche admin']];
-  inPeriod().sort((a,b)=>String(a.when).localeCompare(b.when)).forEach(f=>rows.push([f.target,f.status==='resolved'?'Risolto':'Aperto',fmt(f.when),f.text,f.by,fmt(f.createdAt),f.resolution,f.solvedBy,f.solvedAt?fmt(f.solvedAt):'',
+  const rows=[['Categoria','Simulatore','Stato','Accaduto il','Problema','Segnalato da','Segnalato il','Note risolutive','Firma soluzione','Data soluzione','Modifiche admin']];
+  inPeriod().sort((a,b)=>String(a.when).localeCompare(b.when)).forEach(f=>rows.push([catName(f),f.target,f.status==='resolved'?'Risolto':'Aperto',fmt(f.when),f.text,f.by,fmt(f.createdAt),f.resolution,f.solvedBy,f.solvedAt?fmt(f.solvedAt):'',
     (f.history||[]).map(x=>`${fmt(x.at)} ${x.by} (prima: ${x.status==='resolved'?'risolto':'aperto'}; problema: ${x.text}; note: ${x.resolution})`).join(' | ')]));
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\r\n')],{type:'text/csv'}));
@@ -1605,10 +1630,13 @@ function drawFaults(){
   document.querySelector('#guastiPage [data-fault]').hidden=!can('faultReport')&&!can('simStatus');
   document.querySelectorAll('#guastiPage [data-csv],#guastiPage [data-print]').forEach(b=>b.hidden=!can('faultSolve'));
   $('report').hidden=!can('faultSolve');
+  $('rCat').innerHTML=catOptions($('rCat').value,'<option value="">Tutte</option><option value="none">Senza categoria</option>').replace(`value="${$('rCat').value}"`,`value="${$('rCat').value}" selected`);
+  const tally={};inPeriod().forEach(f=>tally[catName(f)]=(tally[catName(f)]||0)+1);
+  $('catCount').textContent=can('faultSolve')?Object.entries(tally).map(([n,v])=>n+': '+v).join(' · '):'';
   const list=inPeriod().sort((a,b)=>(a.status==='resolved')-(b.status==='resolved')||String(b.when).localeCompare(a.when));
   $('faultList').innerHTML=list.map(f=>{
     const done=f.status==='resolved',d=drafts[f.id]??f.resolution??'';
-    return `<article class="panel fault ${done?'done':''}"><h3>${esc(f.target)} · ${done?'Risolto':'Aperto'}</h3><p class="ftext">${esc(f.text)}</p>
+    return `<article class="panel fault ${done?'done':''}"><h3>${esc(f.target)} · ${done?'Risolto':'Aperto'}</h3><p><span class="sig">${esc(catName(f))}</span></p>${can('faultSolve')?`<label class="pick">Categoria <select data-cat="${esc(f.id)}">${catOptions(catOf(f),'<option value="">Senza categoria</option>')}</select></label>`:''}<p class="ftext">${esc(f.text)}</p>
 <p class="muted">Accaduto il ${fmt(f.when)}<br>Segnalato il ${fmt(f.createdAt)} da<br>${sig(f.by)}</p>
 ${f.resolution?`<p class="ftext"><b>Note:</b> ${esc(f.resolution)}</p>`:''}${f.solvedBy?`<p class="muted">${done?'Chiuso da':'Nota di'}<br>${sig(f.solvedBy)}<br>${fmt(f.solvedAt)}</p>`:''}${f.editedBy?`<p class="muted">Modificato dall’admin ${esc(f.editedBy)}, ${fmt(f.editedAt)}</p>`:''}${currentUser.role==='admin'?`<button type="button" class="btn" data-edit="${esc(f.id)}">Modifica / riapri</button>`:''}
 ${!done&&can('faultSolve')?`<textarea data-id="${esc(f.id)}" placeholder="Note risolutive" aria-label="Note risolutive">${esc(d)}</textarea><label class="pick">Problema risolto <input type="checkbox"></label><button type="button" class="btn" data-solve="${esc(f.id)}">Salva</button>`:''}</article>`}).join('')||'<div class="panel fault">Nessun guasto registrato.</div>';
