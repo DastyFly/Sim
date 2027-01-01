@@ -600,6 +600,7 @@ window.dastyDb.deleteProfile=async(uid,name)=>{
 };
 const sign=async()=>{const u=getAuth().currentUser,d=(await getDoc(doc(db,'users',u.uid))).data();return {uid:u.uid,name:d.name+' ('+(d.username||'')+')'}};
 window.dastyFaults={
+  remove:id=>deleteDoc(doc(db,'faults',id)),
   classify:(id,category)=>updateDoc(doc(db,'faults',id),{category}),
   edit:async(id,old,patch)=>{
     const s=await sign(),solved=('status' in patch||'resolution' in patch)?{solvedBy:s.name,solvedByUid:s.uid,solvedAt:serverTimestamp()}:{};
@@ -1586,6 +1587,15 @@ document.addEventListener('change',async e=>{
   try{if(currentUser.demo)faults.find(f=>f.id===id).category=category;else await window.dastyFaults.classify(id,category)}catch(x){console.error(x);alert('Categoria NON salvata.')}
   drawFaults();
 });
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-del]');if(!b||currentUser.role!=='admin')return;
+  const f=faults.find(x=>x.id===b.dataset.del);
+  if(!f||!confirm(`Eliminare per sempre il guasto di ${f.target}?\n\n${f.text.slice(0,120)}`))return;
+  try{
+    if(currentUser.demo)faults=faults.filter(x=>x!==f);else await window.dastyFaults.remove(f.id);
+  }catch(x){console.error(x);alert('NON eliminato. Controlla le regole Firebase.');return}
+  delete drafts[f.id];b.blur();drawFaults();alert('Guasto eliminato.');
+});
 document.addEventListener('click',e=>{if(e.target.id==='cats'&&can('faultSolve'))manageCats()});
 const inPeriod=()=>faults.filter(f=>{if($('rCat').value&&(catOf(f)||'none')!==$('rCat').value)return false;const d=String(f.when).slice(0,10);return (!$('rFrom').value||d>=$('rFrom').value)&&(!$('rTo').value||d<=$('rTo').value)});
 function reportCsv(){
@@ -1639,7 +1649,7 @@ function drawFaults(){
     return `<article class="panel fault ${done?'done':''}"><h3>${esc(f.target)} · ${done?'Risolto':'Aperto'}</h3><p><span class="sig">${esc(catName(f))}</span></p>${can('faultSolve')?`<label class="pick">Categoria <select data-cat="${esc(f.id)}">${catOptions(catOf(f),'<option value="">Senza categoria</option>')}</select></label>`:''}<p class="ftext">${esc(f.text)}</p>
 <p class="muted">Accaduto il ${fmt(f.when)}<br>Segnalato il ${fmt(f.createdAt)} da<br>${sig(f.by)}</p>
 ${f.resolution?`<p class="ftext"><b>Note:</b> ${esc(f.resolution)}</p>`:''}${f.solvedBy?`<p class="muted">${done?'Chiuso da':'Nota di'}<br>${sig(f.solvedBy)}<br>${fmt(f.solvedAt)}</p>`:''}${f.editedBy?`<p class="muted">Modificato dall’admin ${esc(f.editedBy)}, ${fmt(f.editedAt)}</p>`:''}${currentUser.role==='admin'?`<button type="button" class="btn" data-edit="${esc(f.id)}">Modifica / riapri</button>`:''}
-${!done&&can('faultSolve')?`<textarea data-id="${esc(f.id)}" placeholder="Note risolutive" aria-label="Note risolutive">${esc(d)}</textarea><label class="pick">Problema risolto <input type="checkbox"></label><button type="button" class="btn" data-solve="${esc(f.id)}">Salva</button>`:''}</article>`}).join('')||'<div class="panel fault">Nessun guasto registrato.</div>';
+${!done&&can('faultSolve')?`<textarea data-id="${esc(f.id)}" placeholder="Note risolutive" aria-label="Note risolutive">${esc(d)}</textarea><label class="pick">Problema risolto <input type="checkbox"></label><button type="button" class="btn" data-solve="${esc(f.id)}">Salva</button>`:''}${currentUser.role==='admin'?`<button type="button" class="btn" data-del="${esc(f.id)}">Elimina</button>`:''}</article>`}).join('')||'<div class="panel fault">Nessun guasto registrato.</div>';
 }
 window.onFaults=l=>{faults=l;if(!$('faultList').contains(document.activeElement))drawFaults()};
 function reportFault(simId,fi){
