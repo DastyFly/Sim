@@ -247,6 +247,11 @@ html[data-c-bg] body{background:var(--c-bg)!important}
 @media print{.sidebar,header.topbar,.toasts,#guastiPage .tools,#faultList :is(button,textarea,label){display:none!important}*{background:#fff!important;color:#000!important;box-shadow:none!important}.fault{break-inside:avoid}}
 .sig{display:inline-block;background:#e3e5ea;color:#1b2436;border-radius:8px;padding:6px 12px;margin:4px 0}
 .sig b{display:block;color:#1b2436!important;font-size:16px}.sig small{display:block;font-size:11px;color:#4d5668}
+#modalContent .fault{border:1px solid var(--border);border-left:6px solid #c8790b;border-radius:10px}#modalContent .fault.done{border-left-color:#178a53}
+#modalContent{max-height:85dvh;overflow-y:auto}
+.openfaults{margin-top:12px;display:grid;gap:8px}
+.frow{border-left:4px solid #c8790b;background:#8881;border-radius:6px;padding:8px 10px;margin-top:4px}
+.frow.done{border-left-color:#178a53}.frow small{display:block;opacity:.75}.frow .ftext{margin:3px 0}
 </style>
 </head>
 <body>
@@ -1505,6 +1510,10 @@ function filterCards(){
     const s=list[i];if(!s)return;
     const bad=s.status!=='ok'||(s.fighters||[]).some(f=>f.status!=='ok');
     el.style.setProperty('--state',info(s.status)[0]);
+    const mine=faults.filter(f=>f.simId===s.id&&f.status!=='resolved').sort((a,b)=>String(b.when).localeCompare(a.when));
+    el.querySelector('.openfaults')?.remove();
+    if(mine.length)el.insertAdjacentHTML('beforeend',`<div class="openfaults"><b>Guasti aperti: ${mine.length}</b>${mine.map(f=>faultRow(f,s)).join('')}</div>`);
+    el.querySelectorAll('.note').forEach(n=>{n.hidden=mine.some(f=>n.textContent.includes(f.text))});
     el.hidden=(onlyBad&&!bad)||!el.textContent.toLowerCase().includes(q);
   });
 }
@@ -1567,15 +1576,23 @@ const me=()=>`${currentUser.name||'Demo'}${currentUser.username?' ('+currentUser
 let cats=['Hardware','Software','Visuale','Audio','Comandi di volo','Altro'].map((name,i)=>({id:'c'+i,name}));
 const catOf=f=>cats.find(c=>c.id===f.category)?.id||'';
 const catName=f=>cats.find(c=>c.id===f.category)?.name||'Senza categoria';
-const catOptions=(sel,first)=>first+cats.map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${esc(c.name)}</option>`).join('');
+const targets=()=>sims.flatMap(s=>s.fighters?s.fighters.map((f,i)=>({k:s.id+':'+i,n:s.name+' · '+f.name})):[{k:s.id,n:s.name}]);
+const groupName=k=>targets().find(t=>t.k===k)?.n||'';
+// f assente: tutte le categorie (filtro); altrimenti solo quelle valide per il simulatore del guasto
+const catOptions=(sel,first,f)=>{
+  const k=f&&(targets().find(t=>t.n===f.target)?.k||f.simId);
+  return first+cats.filter(c=>!f||!c.sim||c.sim===k||c.id===sel).map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${esc(c.name)}${!f&&c.sim?' ('+esc(groupName(c.sim))+')':''}</option>`).join('');
+};
 window.onCats=l=>{if(!Array.isArray(l))return;cats=l;drawFaults()};
 function manageCats(){
-  const row=c=>`<div class="tools catrow" data-id="${esc(c.id)}"><input value="${esc(c.name)}" maxlength="40" aria-label="Nome categoria"><button type="button" class="btn">Togli</button></div>`;
-  openModal(`<h3>Categorie dei guasti</h3><div id="catRows">${cats.map(row).join('')}</div><div class="tools"><button type="button" class="btn" id="catAdd">Aggiungi categoria</button><button type="button" class="btn primary" id="catSave">Salva</button></div>`);
+  const row=c=>`<div class="tools catrow" data-id="${esc(c.id)}" data-sim="${esc(c.sim||'')}"><input value="${esc(c.name)}" maxlength="40" aria-label="Nome categoria"><button type="button" class="btn">Togli</button></div>`;
+  openModal(`<h3>Categorie dei guasti</h3><label class="label" for="catSim">Valide per</label><select id="catSim"><option value="">Tutti i simulatori</option>${targets().map(t=>`<option value="${esc(t.k)}">Solo ${esc(t.n)}</option>`).join('')}</select><div id="catRows">${cats.map(row).join('')}</div><div class="tools"><button type="button" class="btn" id="catAdd">Aggiungi categoria</button><button type="button" class="btn primary" id="catSave">Salva</button></div>`);
+  const show=()=>[...$('catRows').children].forEach(r=>{r.style.display=r.dataset.sim===$('catSim').value?'':'none'});
+  $('catSim').onchange=show;show();
   $('catRows').onclick=e=>{if(e.target.tagName==='BUTTON')e.target.closest('.catrow').remove()};
-  $('catAdd').onclick=()=>$('catRows').insertAdjacentHTML('beforeend',row({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:''}));
+  $('catAdd').onclick=()=>$('catRows').insertAdjacentHTML('beforeend',row({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:'',sim:$('catSim').value}));
   $('catSave').onclick=async()=>{
-    const list=[...$('catRows').children].map(r=>({id:r.dataset.id,name:r.querySelector('input').value.trim()})).filter(c=>c.name);
+    const list=[...$('catRows').children].map(r=>({id:r.dataset.id,sim:r.dataset.sim,name:r.querySelector('input').value.trim()})).filter(c=>c.name);
     try{if(!currentUser.demo)await window.dastyDb.saveCentro({categorie:list})}catch(e){console.error(e);alert('Categorie NON salvate. Controlla le regole Firebase.');return}
     cats=list;closeModal();drawFaults();alert('Categorie salvate.');
   };
@@ -1595,6 +1612,18 @@ document.addEventListener('click',async e=>{
     if(currentUser.demo)faults=faults.filter(x=>x!==f);else await window.dastyFaults.remove(f.id);
   }catch(x){console.error(x);alert('NON eliminato. Controlla le regole Firebase.');return}
   delete drafts[f.id];b.blur();drawFaults();alert('Guasto eliminato.');
+});
+function faultRow(f,s){
+  const who=f.target===s.name?'':f.target.replace(s.name+' · ','')+' · ';
+  return `<div class="frow ${f.status==='resolved'?'done':''}"><small>${esc(who)}${fmt(f.when)} · ${esc(catName(f))}</small><div class="ftext">${esc(f.text)}</div>${f.status==='resolved'?`<div class="ftext"><b>Soluzione:</b> ${esc(f.resolution||'')}</div><small>${esc(f.solvedBy||'')}, ${fmt(f.solvedAt)}</small>`:`<small>Segnalato da ${esc(f.by)}</small>`}</div>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.details');if(!b)return;
+  const s=sims.find(x=>x.id===b.dataset.id);if(!s)return;
+  const all=faults.filter(f=>f.simId===s.id).sort((a,b)=>String(b.when).localeCompare(a.when));
+  const part=(title,l)=>`<h3>${title} (${l.length})</h3>${l.map(f=>faultRow(f,s)).join('')||'<p class="muted">Nessuno.</p>'}`;
+  $('modalContent').insertAdjacentHTML('beforeend',part('Guasti aperti',all.filter(f=>f.status!=='resolved'))+part('Guasti risolti',all.filter(f=>f.status==='resolved')));
+  const close=$('modalContent').querySelector('#closeModal');if(close)$('modalContent').append(close);
 });
 document.addEventListener('click',e=>{if(e.target.id==='cats'&&can('faultSolve'))manageCats()});
 const inPeriod=()=>faults.filter(f=>{if($('rCat').value&&(catOf(f)||'none')!==$('rCat').value)return false;const d=String(f.when).slice(0,10);return (!$('rFrom').value||d>=$('rFrom').value)&&(!$('rTo').value||d<=$('rTo').value)});
@@ -1635,6 +1664,7 @@ document.addEventListener('click',e=>{
 function sig(full){const m=String(full).match(/^(.*?)\s*\(([^()]*)\)$/),nick=m&&m[2]?m[2]:full;return `<span class="sig"><b>${esc(nick)}</b>${m&&m[2]?`<small>${esc(m[1])}</small>`:''}</span>`}
 function drawFaults(){
   if(!currentUser)return;
+  if(tools)filterCards();
   const open=faults.filter(f=>f.status!=='resolved').length;
   $('faultNav').textContent=open?`Guasti (${open})`:'Guasti';
   document.querySelector('#guastiPage [data-fault]').hidden=!can('faultReport')&&!can('simStatus');
@@ -1646,7 +1676,7 @@ function drawFaults(){
   const list=inPeriod().sort((a,b)=>(a.status==='resolved')-(b.status==='resolved')||String(b.when).localeCompare(a.when));
   $('faultList').innerHTML=list.map(f=>{
     const done=f.status==='resolved',d=drafts[f.id]??f.resolution??'';
-    return `<article class="panel fault ${done?'done':''}"><h3>${esc(f.target)} · ${done?'Risolto':'Aperto'}</h3><p><span class="sig">${esc(catName(f))}</span></p>${can('faultSolve')?`<label class="pick">Categoria <select data-cat="${esc(f.id)}">${catOptions(catOf(f),'<option value="">Senza categoria</option>')}</select></label>`:''}<p class="ftext">${esc(f.text)}</p>
+    return `<article class="panel fault ${done?'done':''}"><h3>${esc(f.target)} · ${done?'Risolto':'Aperto'}</h3><p><span class="sig">${esc(catName(f))}</span></p>${can('faultSolve')?`<label class="pick">Categoria <select data-cat="${esc(f.id)}">${catOptions(catOf(f),'<option value="">Senza categoria</option>',f)}</select></label>`:''}<p class="ftext">${esc(f.text)}</p>
 <p class="muted">Accaduto il ${fmt(f.when)}<br>Segnalato il ${fmt(f.createdAt)} da<br>${sig(f.by)}</p>
 ${f.resolution?`<p class="ftext"><b>Note:</b> ${esc(f.resolution)}</p>`:''}${f.solvedBy?`<p class="muted">${done?'Chiuso da':'Nota di'}<br>${sig(f.solvedBy)}<br>${fmt(f.solvedAt)}</p>`:''}${f.editedBy?`<p class="muted">Modificato dall’admin ${esc(f.editedBy)}, ${fmt(f.editedAt)}</p>`:''}${currentUser.role==='admin'?`<button type="button" class="btn" data-edit="${esc(f.id)}">Modifica / riapri</button>`:''}
 ${!done&&can('faultSolve')?`<textarea data-id="${esc(f.id)}" placeholder="Note risolutive" aria-label="Note risolutive">${esc(d)}</textarea><label class="pick">Problema risolto <input type="checkbox"></label><button type="button" class="btn" data-solve="${esc(f.id)}">Salva</button>`:''}${currentUser.role==='admin'?`<button type="button" class="btn" data-del="${esc(f.id)}">Elimina</button>`:''}</article>`}).join('')||'<div class="panel fault">Nessun guasto registrato.</div>';
