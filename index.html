@@ -206,10 +206,6 @@ body{background:var(--bg)!important}
 .simname{font-size:22px}
 .btn{font-weight:700}
 input,select,textarea{border-radius:10px;min-height:42px}
-.hero{display:flex;gap:18px;align-items:center;padding:18px;margin-bottom:16px;color:#fff;border-radius:6px 24px;background:linear-gradient(115deg,#08152b,#1a4080)}
-.gauge{width:96px;height:96px;flex:none;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#f5b301 calc(var(--p)*1%),#ffffff26 0)}
-.gauge b{width:76px;height:76px;border-radius:50%;background:#0b1c3a;display:grid;place-items:center;font:700 26px Rajdhani,sans-serif}
-.hero h2{margin:0 0 4px;font-size:24px;color:#fff}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .tools input{flex:1;min-width:180px}
 .tools .on{background:#08152b;color:#fff}
@@ -247,6 +243,10 @@ html[data-c-bg] body{background:var(--c-bg)!important}
 .fault{padding:16px;margin-bottom:12px;border-left:6px solid #c8790b}.fault.done{border-left-color:#178a53}
 .ftext{white-space:pre-wrap;overflow-wrap:anywhere}.fault textarea,#modalContent textarea{width:100%}.fbtn{margin-top:8px}
 @media(max-width:480px){#app :has(>.nav){overflow-x:auto}#app .sidebar .nav{flex:1 0 62px}}
+#report[hidden]{display:none}#report label{display:flex;gap:6px;align-items:center}
+@media print{.sidebar,header.topbar,.toasts,#guastiPage .tools,#faultList :is(button,textarea,label){display:none!important}*{background:#fff!important;color:#000!important;box-shadow:none!important}.fault{break-inside:avoid}}
+.sig{display:inline-block;background:#e3e5ea;color:#1b2436;border-radius:8px;padding:6px 12px;margin:4px 0}
+.sig b{display:block;color:#1b2436!important;font-size:16px}.sig small{display:block;font-size:11px;color:#4d5668}
 </style>
 </head>
 <body>
@@ -428,7 +428,8 @@ html[data-c-bg] body{background:var(--c-bg)!important}
       <section id="impostazioniPage" class="hidden"><div class="panel" style="padding:20px"><h2>Aspetto</h2><fieldset class="themes"><legend class="muted">Scelta salvata su questo dispositivo</legend>
 <label><input type="radio" name="tema" value="light"> Chiaro</label><label><input type="radio" name="tema" value="dark"> Scuro</label><label><input type="radio" name="tema" value="auto"> Automatico (come il dispositivo)</label></fieldset></div>
 <div class="panel" style="padding:20px;margin-top:16px"><h2>I tuoi colori</h2><p class="muted">Valgono solo su questo dispositivo.</p><div id="presets" class="tools"></div><div id="pickers"></div><button type="button" class="btn" id="resetColors">Ripristina colori originali</button></div><div id="settingsPw" style="margin-top:16px"></div></section>
-<section id="guastiPage" class="hidden"><div class="tools"><button type="button" class="btn primary" data-fault="">Segnala guasto</button></div><div id="faultList"></div></section>
+<section id="guastiPage" class="hidden"><div class="tools"><button type="button" class="btn primary" data-fault="">Segnala guasto</button></div>
+<div class="tools" id="report"><label>Dal <input type="date" id="rFrom"></label><label>Al <input type="date" id="rTo"></label><button type="button" class="btn" id="rCsv">Scarica report (Excel)</button><button type="button" class="btn" id="rPrint">Stampa o salva PDF</button></div><div id="faultList"></div></section>
 <section id="accountPage" class="hidden">
         <h2>Il mio account</h2><p class="muted">Dati del tuo profilo e cambio password.</p>
         <div class="panel" style="max-width:420px">
@@ -599,6 +600,11 @@ window.dastyDb.deleteProfile=async(uid,name)=>{
 };
 const sign=async()=>{const u=getAuth().currentUser,d=(await getDoc(doc(db,'users',u.uid))).data();return {uid:u.uid,name:d.name+' ('+(d.username||'')+')'}};
 window.dastyFaults={
+  edit:async(id,old,patch)=>{
+    const s=await sign(),solved=('status' in patch||'resolution' in patch)?{solvedBy:s.name,solvedByUid:s.uid,solvedAt:serverTimestamp()}:{};
+    const prev={by:s.name,at:new Date().toISOString(),text:old.text,when:old.when,status:old.status,resolution:old.resolution||'',solvedBy:old.solvedBy||''};
+    await updateDoc(doc(db,'faults',id),{...patch,...solved,editedBy:s.name,editedAt:serverTimestamp(),history:[...(old.history||[]),prev]});
+  },
   create:async(id,f)=>{const s=await sign();await setDoc(doc(db,'faults',id),{...f,by:s.name,byUid:s.uid,createdAt:serverTimestamp(),status:'open'})},
   solve:async(id,resolution,done)=>{const s=await sign();await updateDoc(doc(db,'faults',id),{resolution,status:done?'resolved':'open',solvedBy:s.name,solvedByUid:s.uid,solvedAt:serverTimestamp()})}
 };
@@ -921,10 +927,10 @@ function openRoleEditor(idx){
 const isDemo=()=>!!(currentUser&&currentUser.demo);
 function simCard(s){
 let [c,l]=info(s.status);
-let fighters=s.id==='caccia'?`<div class="caccia-grid">${s.fighters.map((f,i)=>{let [fc,fl]=info(f.status);return `<div class="caccia-item"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(f.name)}</b><span class="status" style="color:${fc}"><i class="dot" style="background:${fc}"></i>${fl}</span></div>${f.comment?`<div class="note">${esc(f.comment)}</div>`:''}<div class="actions">${isDemo()?'':!can('simStatus')?`<button class="btn small reportCaccia" data-id="${s.id}" data-fighter="${i}">Segnala</button>`:`<button class="btn small changeCaccia" data-id="${s.id}" data-fighter="${i}">Modifica stato</button>`}</div></div>`}).join('')}</div>`:'';
+let fighters=s.id==='caccia'?`<div class="caccia-grid">${s.fighters.map((f,i)=>{let [fc,fl]=info(f.status);return `<div class="caccia-item"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(f.name)}</b><span class="status" style="color:${fc}"><i class="dot" style="background:${fc}"></i>${fl}</span></div>${f.comment?`<div class="note">${esc(f.comment)}</div>`:''}<div class="actions">${isDemo()?'':!can('simStatus')?`<button class="btn small reportCaccia" data-id="${s.id}" data-fighter="${i}">Segnala</button>`:`<button class="btn small changeCaccia" data-id="${s.id}" data-fighter="${i}">Stato / guasto</button>`}</div></div>`}).join('')}</div>`:'';
 return `<article class="card"${isFighterSim(s)?' style="grid-column:1/-1"':''}><div class="simtop"><div><div class="simname-row">${ic(simIconKey(s),25)}<div class="simname">${esc(s.name)}</div></div><div class="type">${esc(s.type)}</div></div><div class="status" style="color:${c}"><i class="dot" style="background:${c}"></i>${l}</div></div>
 ${fighters}${s.comment?`<div class="note"><b>Nota:</b> ${esc(s.comment)}</div>`:''}
-<div class="actions"><button class="btn details" data-id="${s.id}">Dettagli</button>${s.id!=='caccia'&&!isDemo()?(!can('simStatus')?`<button class="btn report" data-id="${s.id}">Segnala guasto</button>`:`<button class="btn change" data-id="${s.id}">Modifica stato</button>`):''}</div></article>`;
+<div class="actions"><button class="btn details" data-id="${s.id}">Dettagli</button>${s.id!=='caccia'&&!isDemo()?(!can('simStatus')?`<button class="btn report" data-id="${s.id}">Stato / guasto</button>`:`<button class="btn change" data-id="${s.id}">Stato / guasto</button>`):''}</div></article>`;
 }
 function render(){
 $('roleLabel').textContent=roleLabel(currentUser.role)+' · '+(currentUser.name||currentUser.code);
@@ -1405,6 +1411,7 @@ if(b.classList.contains('deleteSop')){
   return;
 }
 let s=sims.find(x=>x.id===b.dataset.id),fi=b.dataset.fighter;
+if(b.matches('.report,.change,.reportCaccia,.changeCaccia')){reportFault(s.id,fi);return}
 if(b.classList.contains('reportCaccia')||b.classList.contains('changeCaccia')){let f=s.fighters[+fi],supervisor=can('simStatus');openModal(`<h3>${supervisor?'Modifica stato':'Segnala guasto'} — ${esc(f.name)}</h3>${supervisor?`<select id="newStatus"><option value="ok">Funzionante</option><option value="warn">Guasto / Segnalato</option><option value="bad">Non funzionante</option></select>`:`<div class="note">Con il tuo ruolo puoi impostare solamente il giallo e descrivere il problema.</div>`}<textarea id="newComment" rows="4" style="margin-top:12px" placeholder="Motivo / commento">${esc(f.comment)}</textarea><div class="actions"><button id="saveState" class="btn primary">Salva</button><button id="closeModal" class="btn">Annulla</button></div>`);$('saveState').onclick=()=>{f.status=supervisor?$('newStatus').value:'warn';f.comment=$('newComment').value.trim();s.status=fightersOverall(s);s.comment='';save();closeModal();render()};return}
 if(!s)return;
 if(b.classList.contains('details')){let extra=s.id==='caccia'?`<div class="caccia-grid">${s.fighters.map(f=>{let [fc,fl]=info(f.status);return `<div class="caccia-item"><b>${esc(f.name)}</b><div class="status" style="color:${fc};margin-top:5px"><i class="dot" style="background:${fc}"></i>${fl}</div>${f.comment?`<div class="note">${esc(f.comment)}</div>`:''}</div>`}).join('')}</div>`:'';openModal(`<h2 class="simname-row">${ic(simIconKey(s),26)}${esc(s.name)}</h2><p class="muted">${esc(s.type)}</p><div class="note"><b>Stato generale:</b> <span style="color:${info(s.status)[0]}">${info(s.status)[1]}</span>${s.comment?`<br><b>Nota:</b> ${esc(s.comment)}`:''}</div>${extra}<button id="closeModal" class="btn" style="margin-top:14px">Chiudi</button>`);return}
@@ -1496,7 +1503,6 @@ function filterCards(){
     const s=list[i];if(!s)return;
     const bad=s.status!=='ok'||(s.fighters||[]).some(f=>f.status!=='ok');
     el.style.setProperty('--state',info(s.status)[0]);
-    if(can('faultReport')&&!el.querySelector('[data-fault]'))el.insertAdjacentHTML('beforeend',`<button type="button" class="btn fbtn" data-fault="${esc(s.name)}">Segnala guasto</button>`);
     el.hidden=(onlyBad&&!bad)||!el.textContent.toLowerCase().includes(q);
   });
 }
@@ -1510,18 +1516,16 @@ function exportCsv(){
 }
 function enhance(){
   if(!hero){
-    hero=Object.assign(document.createElement('section'),{className:'hero'});
+    hero=true;
     tools=Object.assign(document.createElement('div'),{className:'tools'});
     tools.innerHTML='<input type="search" placeholder="Cerca un simulatore o una nota" aria-label="Cerca"><button class="btn" data-a="bad">Solo problemi</button><button class="btn" data-a="csv">Esporta CSV</button>';
-    $('stats').before(hero);$('simGrid').before(tools);
+    $('simGrid').before(tools);
     tools.oninput=filterCards;
     tools.onclick=e=>{const b=e.target.closest('button');if(!b)return;
       if(b.dataset.a==='bad'){onlyBad=!onlyBad;b.classList.toggle('on',onlyBad);filterCards()}
       if(b.dataset.a==='csv')exportCsv();
     };
   }
-  const all=sims.flatMap(s=>s.fighters||[s]),ok=all.filter(x=>x.status==='ok').length,p=all.length?Math.round(ok/all.length*100):0;
-  hero.innerHTML=`<div class="gauge" style="--p:${p}"><b>${p}%</b></div><div><h2>Prontezza del centro</h2><div>${ok} postazioni operative su ${all.length}${all.length-ok?', '+(all.length-ok)+' da controllare':''}</div></div>`;
   filterCards();
 }
 const parts={menu:['Menu','#0d2142'],accent:['Voce selezionata','#f5b301'],micon:['Icone del menu','#dbe3f2'],icon:['Icone dei simulatori','#1a4080'],bg:['Sfondo','#dfe2e9']};
@@ -1558,42 +1562,83 @@ const pad=n=>String(n).padStart(2,'0');
 const localNow=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
 const fmt=v=>{if(!v)return 'in invio';const d=v.toDate?v.toDate():new Date(v);return d.toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})};
 const me=()=>`${currentUser.name||'Demo'}${currentUser.username?' ('+currentUser.username+')':''}`;
+const inPeriod=()=>faults.filter(f=>{const d=String(f.when).slice(0,10);return (!$('rFrom').value||d>=$('rFrom').value)&&(!$('rTo').value||d<=$('rTo').value)});
+function reportCsv(){
+  const cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+  const rows=[['Simulatore','Stato','Accaduto il','Problema','Segnalato da','Segnalato il','Note risolutive','Firma soluzione','Data soluzione','Modifiche admin']];
+  inPeriod().sort((a,b)=>String(a.when).localeCompare(b.when)).forEach(f=>rows.push([f.target,f.status==='resolved'?'Risolto':'Aperto',fmt(f.when),f.text,f.by,fmt(f.createdAt),f.resolution,f.solvedBy,f.solvedAt?fmt(f.solvedAt):'',
+    (f.history||[]).map(x=>`${fmt(x.at)} ${x.by} (prima: ${x.status==='resolved'?'risolto':'aperto'}; problema: ${x.text}; note: ${x.resolution})`).join(' | ')]));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\r\n')],{type:'text/csv'}));
+  a.download='report-guasti.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function editFault(id){
+  const f=faults.find(x=>x.id===id);
+  openModal(`<h3>Modifica guasto · ${esc(f.target)}</h3><label class="label" for="eText">Problema</label><textarea id="eText" rows="4" maxlength="3000">${esc(f.text)}</textarea>
+<label class="label" for="eWhen">Quando è successo</label><input id="eWhen" type="datetime-local" value="${esc(f.when)}">
+<label class="label" for="eNote">Note risolutive</label><textarea id="eNote" rows="4">${esc(f.resolution||'')}</textarea>
+<label class="pick">Problema risolto <input type="checkbox" id="eDone" ${f.status==='resolved'?'checked':''}></label><button type="button" class="btn primary" id="eSave">Salva modifiche</button>`);
+  $('eSave').onclick=async()=>{
+    const now={text:$('eText').value.trim(),when:$('eWhen').value,resolution:$('eNote').value.trim(),status:$('eDone').checked?'resolved':'open'};
+    if(!now.text||!now.when){alert('Problema e data sono obbligatori.');return}
+    const patch=Object.fromEntries(Object.entries(now).filter(([k,v])=>v!==(f[k]??'')));
+    if(!Object.keys(patch).length){closeModal();return}
+    $('eSave').disabled=true;
+    try{
+      if(currentUser.demo)Object.assign(f,patch,{editedBy:me(),editedAt:Date.now()});
+      else await window.dastyFaults.edit(id,f,patch);
+    }catch(e){console.error(e);$('eSave').disabled=false;alert('NON salvato. Controlla connessione e regole.');return}
+    delete drafts[id];closeModal();drawFaults();alert('Modifica salvata.');
+  };
+}
+document.addEventListener('change',e=>{if(e.target.id==='rFrom'||e.target.id==='rTo')drawFaults()});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-edit]');if(b&&currentUser.role==='admin')editFault(b.dataset.edit);
+  if(e.target.id==='rCsv')reportCsv();
+  if(e.target.id==='rPrint')print();
+});
+function sig(full){const m=String(full).match(/^(.*?)\s*\(([^()]*)\)$/),nick=m&&m[2]?m[2]:full;return `<span class="sig"><b>${esc(nick)}</b>${m&&m[2]?`<small>${esc(m[1])}</small>`:''}</span>`}
 function drawFaults(){
   if(!currentUser)return;
   const open=faults.filter(f=>f.status!=='resolved').length;
   $('faultNav').textContent=open?`Guasti (${open})`:'Guasti';
-  document.querySelector('#guastiPage [data-fault]').hidden=!can('faultReport');
-  const list=[...faults].sort((a,b)=>(a.status==='resolved')-(b.status==='resolved')||String(b.when).localeCompare(a.when));
+  document.querySelector('#guastiPage [data-fault]').hidden=!can('faultReport')&&!can('simStatus');
+  document.querySelectorAll('#guastiPage [data-csv],#guastiPage [data-print]').forEach(b=>b.hidden=!can('faultSolve'));
+  $('report').hidden=!can('faultSolve');
+  const list=inPeriod().sort((a,b)=>(a.status==='resolved')-(b.status==='resolved')||String(b.when).localeCompare(a.when));
   $('faultList').innerHTML=list.map(f=>{
     const done=f.status==='resolved',d=drafts[f.id]??f.resolution??'';
     return `<article class="panel fault ${done?'done':''}"><h3>${esc(f.target)} · ${done?'Risolto':'Aperto'}</h3><p class="ftext">${esc(f.text)}</p>
-<p class="muted">Accaduto il ${fmt(f.when)}<br>Segnalato da <b>${esc(f.by)}</b>, ${fmt(f.createdAt)}</p>
-${f.resolution?`<p class="ftext"><b>Note:</b> ${esc(f.resolution)}</p>`:''}${f.solvedBy?`<p class="muted">${done?'Chiuso da':'Nota di'} <b>${esc(f.solvedBy)}</b>, ${fmt(f.solvedAt)}</p>`:''}
+<p class="muted">Accaduto il ${fmt(f.when)}<br>Segnalato il ${fmt(f.createdAt)} da<br>${sig(f.by)}</p>
+${f.resolution?`<p class="ftext"><b>Note:</b> ${esc(f.resolution)}</p>`:''}${f.solvedBy?`<p class="muted">${done?'Chiuso da':'Nota di'}<br>${sig(f.solvedBy)}<br>${fmt(f.solvedAt)}</p>`:''}${f.editedBy?`<p class="muted">Modificato dall’admin ${esc(f.editedBy)}, ${fmt(f.editedAt)}</p>`:''}${currentUser.role==='admin'?`<button type="button" class="btn" data-edit="${esc(f.id)}">Modifica / riapri</button>`:''}
 ${!done&&can('faultSolve')?`<textarea data-id="${esc(f.id)}" placeholder="Note risolutive" aria-label="Note risolutive">${esc(d)}</textarea><label class="pick">Problema risolto <input type="checkbox"></label><button type="button" class="btn" data-solve="${esc(f.id)}">Salva</button>`:''}</article>`}).join('')||'<div class="panel fault">Nessun guasto registrato.</div>';
 }
 window.onFaults=l=>{faults=l;if(!$('faultList').contains(document.activeElement))drawFaults()};
-function reportFault(target){
-  const names=sims.flatMap(s=>s.fighters?s.fighters.map(f=>({n:s.name+' · '+f.name,o:f,s})):[{n:s.name,o:s,s}]);
-  openModal(`<h3>Segnala guasto</h3><label class="label" for="fSim">Simulatore</label><select id="fSim">${names.map((x,i)=>`<option value="${i}" ${x.s.name===target?'data-sel':''}>${esc(x.n)}</option>`).join('')}</select>
-<label class="label" for="fBy">Compilato da</label><input id="fBy" readonly value="${esc(me())}">
+function reportFault(simId,fi){
+  const names=sims.flatMap(s=>s.fighters?s.fighters.map((f,i)=>({n:s.name+' · '+f.name,o:f,s,i})):[{n:s.name,o:s,s}]);
+  const states=can('simStatus')?[['warn','Guasto / Segnalato'],['bad','Non funzionante'],['ok','Funzionante']]:[['warn','Guasto / Segnalato']];
+  openModal(`<h3>Stato / guasto</h3><label class="label" for="fSim">Simulatore</label><select id="fSim">${names.map((x,i)=>`<option value="${i}" ${x.s.id===simId&&(fi==null||x.i===+fi)?'data-sel':''}>${esc(x.n)}</option>`).join('')}</select>
+<label class="label" for="fState">Stato</label><select id="fState">${states.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select>
+<div class="label">Compilato da</div><div>${sig(me())}</div>
 <label class="label" for="fWhen">Quando è successo</label><input id="fWhen" type="datetime-local" value="${localNow()}" max="${localNow()}">
-<label class="label" for="fText">Problema</label><textarea id="fText" rows="5" maxlength="3000"></textarea><button type="button" class="btn primary" id="fSend">Invia segnalazione</button>`);
+<label class="label" for="fText">Problema o nota</label><textarea id="fText" rows="5" maxlength="3000"></textarea><button type="button" class="btn primary" id="fSend">Salva</button>`);
   const first=$('fSim').querySelector('[data-sel]');if(first)first.selected=true;
   $('fSend').onclick=async()=>{
-    const x=names[$('fSim').value],text=$('fText').value.trim(),when=$('fWhen').value;
-    if(!x||!text||!when){alert('Scrivi il problema e controlla data e ora.');return}
+    const x=names[$('fSim').value],state=$('fState').value,text=$('fText').value.trim(),when=$('fWhen').value;
+    if(!x||!when||(state!=='ok'&&!text)){alert('Scrivi il problema e controlla data e ora.');return}
     const id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),f={simId:x.s.id,target:x.n,text,when};
     $('fSend').disabled=true;
     try{
-      if(currentUser.demo)window.onFaults([...faults,{...f,id,by:me(),createdAt:Date.now(),status:'open'}]);
+      if(state==='ok'||!can('faultReport')){}
+      else if(currentUser.demo)window.onFaults([...faults,{...f,id,by:me(),createdAt:Date.now(),status:'open'}]);
       else await window.dastyFaults.create(id,f);
     }catch(e){console.error(e);$('fSend').disabled=false;alert('Segnalazione NON salvata. Controlla connessione e permessi.');return}
-    if(x.o.status==='ok'){x.o.status='warn';save()}
-    closeModal();render();drawFaults();alert('Guasto registrato.');
+    if(can('simStatus')||x.o.status!=='bad')x.o.status=state;x.o.comment=state==='ok'?'':text;save();
+    closeModal();render();drawFaults();alert('Salvato.');
   };
 }
 document.addEventListener('click',async e=>{
-  const r=e.target.closest('[data-fault]');if(r){reportFault(r.dataset.fault);return}
+  if(e.target.closest('[data-fault]')){reportFault();return}
   if(e.target.closest('.nav[data-page=guasti]'))drawFaults();
   const b=e.target.closest('[data-solve]');if(!b)return;
   const card=b.closest('.fault'),note=card.querySelector('textarea').value.trim(),done=card.querySelector('input').checked,id=b.dataset.solve;
@@ -1606,6 +1651,8 @@ document.addEventListener('click',async e=>{
   }catch(x){console.error(x);b.disabled=false;alert('NON salvato. Controlla connessione e permessi.')}
 });
 document.addEventListener('input',e=>{if(e.target.matches('#faultList textarea'))drafts[e.target.dataset.id]=e.target.value});
+const menu=document.querySelector('.nav').parentElement;
+['dashboard','guasti','checklist','sop','notifiche','utenti','account','impostazioni'].forEach(p=>{const b=menu.querySelector(`.nav[data-page="${p}"]`);if(b)menu.append(b)});
 function bootAuth(){window.dastyAuth.onChange(u=>handleAuthUser(u))}
 if(window.dastyAuth)bootAuth();else window.addEventListener('dasty-ready',bootAuth,{once:true});
 })();
